@@ -1,0 +1,199 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const sections = [
+  { id: 'intro', label: 'Introduction' },
+  { id: 'scope', label: 'Scope' },
+  { id: 'terms', label: 'Terms & Definitions' },
+  { id: 'syntax', label: 'EPT Syntax' },
+  { id: 'statements', label: 'EPT Statements' },
+  { id: 'immutable', label: 'Immutable Blocks & CAS' },
+  { id: 'group-keys', label: 'Group Keys' },
+  { id: 'classified', label: 'Classified Blocks' },
+  { id: 'signed', label: 'Signed Blocks' },
+  { id: 'crypto', label: 'Cryptographic Realization' },
+]
+---
+
+<BaseLayout
+  title="Specification (RSD 12001) — Engyon"
+  description="Ribose Standard RSD 12001: Secure document — Engyon — Plain text representation."
+>
+  <div class="mx-auto max-w-7xl px-6 pt-32 pb-20">
+    <div class="grid gap-12 lg:grid-cols-[220px_1fr]">
+      <aside class="hidden lg:block">
+        <nav class="sticky top-24 space-y-1">
+          <p class="ey-eyebrow mb-3">CONTENTS</p>
+          {sections.map((s) => (
+            <a href={`#${s.id}`} class="block rounded-lg px-3 py-1.5 text-sm text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-accent)]">
+              {s.label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <article class="ey-prose max-w-3xl">
+        <p class="font-[var(--font-mono)] text-sm text-[var(--ey-c-text-3)]">RSD 12001 — Edition 1 — Draft</p>
+        <h1 class="!mb-1">Secure Document — Engyon — Plain Text Representation</h1>
+        <p class="text-lg text-[var(--ey-c-text-2)]">Ribose Standard</p>
+
+        <h2 id="intro">Introduction</h2>
+        <p>
+          Ribose has developed a document model that supports localization and change sets
+          (collaborative editing). This model relies on the bibliographic data model <strong>Relaton</strong>
+          and builds on <strong>BasicDoc</strong> — a hierarchical data model for textual documents.
+        </p>
+        <p>
+          The Engyon Secure Document Model is designed to achieve:
+        </p>
+        <ul>
+          <li>A static file result — similar to a Word document, but transmissible via email</li>
+          <li>Protection of content and metadata (confidentiality, integrity, authenticity)</li>
+          <li>Partial authenticity and encryption — a document may contain both public and classified sections</li>
+          <li>Information classification and labelling</li>
+          <li>Secure change set features — encrypted sharing and patching</li>
+          <li>A text-based workflow — useful in text editors, not requiring specific software</li>
+        </ul>
+
+        <h2 id="scope">Scope</h2>
+        <p>
+          This document defines a textual representation of the Engyon secure document model.
+          It specifies the syntax for embedding cryptographic confidentiality and integrity
+          features into plain text files.
+        </p>
+
+        <h2 id="terms">Terms and Definitions</h2>
+        <dl>
+          <dt><strong>Secure document</strong></dt>
+          <dd>A document protected against unauthorized access.</dd>
+          <dt><strong>Semi-honest</strong></dt>
+          <dd>Honest in performing operations, but curious and may try to steal data.</dd>
+          <dt><strong>User</strong></dt>
+          <dd>A person who utilizes a service.</dd>
+          <dt><strong>Access control</strong></dt>
+          <dd>Mechanisms that restrict access to resources based on identity and authorization.</dd>
+          <dt><strong>Author</strong></dt>
+          <dd>A person who creates or modifies document content.</dd>
+          <dt><strong>Role</strong></dt>
+          <dd>A set of permissions assigned to a user within an access control system.</dd>
+        </dl>
+
+        <h2 id="syntax">Engyon Protected Text</h2>
+        <p>
+          <strong>Engyon Protected Text (EPT)</strong> is a human-editable annotation method that
+          allows a text-format document to contain finely grained cryptographic confidentiality and
+          integrity features. It allows parties with different access parameters (e.g. clearance)
+          to collaboratively work on the same document.
+        </p>
+        <p>
+          EPT annotation is contained in comments so that it does not affect rendering or compilation
+          of the document.
+        </p>
+        <ul>
+          <li><strong>Classified</strong> sections are encrypted with an AEAD algorithm when the document is in unclassified state.</li>
+          <li><strong>Signed</strong> sections are protected by a signature and can't be modified without detection.</li>
+        </ul>
+        <p>
+          An initial non-integrated version of Engyon "protect" tools takes the form of a single-pass
+          parser that allows text-format documents to be reversibly transformed between different
+          classification levels. The same tool can verify and create signatures inside the document.
+        </p>
+        <p>
+          In practice, this allows a (partly or wholly) unclassified version of a document to be
+          automatically created where restricted parts are replaced with invisible references (or
+          full encrypted blocks) for distribution. Conversely, one can <em>reclassify</em> a modified
+          unclassified document, making confidential parts available and editable again. Signatures
+          are verified and updated with the same tool.
+        </p>
+
+        <h2 id="statements">EPT Statements</h2>
+        <p>
+          An EPT statement is enclosed by a left separator <code>LEFT_SEP</code> and right separator
+          <code>RIGHT_SEP</code>:
+        </p>
+        <pre><code>  &lt;( STATEMENT )&gt;</code></pre>
+        <p>
+          The annotation uses the comment feature of the host language. Common configurations:
+        </p>
+        <table>
+          <thead><tr><th>Format</th><th><code>LEFT_SEP</code></th><th><code>RIGHT_SEP</code></th></tr></thead>
+          <tbody>
+            <tr><td>Raw text</td><td><code>\n&lt;(</code></td><td><code>)&gt;</code></td></tr>
+            <tr><td>AsciiDoc, C++</td><td><code>\n// &lt;(</code></td><td><code>)&gt;</code></td></tr>
+            <tr><td>Markdown, XML, HTML</td><td><code>&lt;-- &lt;(</code></td><td><code>)&gt; --&gt;</code></td></tr>
+            <tr><td>LaTeX</td><td><code>\n% &lt;(</code></td><td><code>)&gt;</code></td></tr>
+          </tbody>
+        </table>
+        <p>
+          The separators are configurable and determined from file type (extension) if available.
+          Statements define blocks of text (such as a confidential or signed part). Blocks can
+          include other blocks for multi-level access control and/or integrity protection.
+        </p>
+
+        <h2 id="immutable">Immutable Blocks and Binary Blobs</h2>
+        <p>
+          EPT supports Content Addressed Storage (CAS) to abbreviate documents for editing and
+          transmission. CAS allows non-changing parts to be referred by their contents. All references
+          within an EPT document are fully unambiguous — the reference alone fully specifies what is
+          being referenced.
+        </p>
+        <p>A helper notation for integrity protection:</p>
+        <pre><code>// &lt;( IMMUTABLE Approved-May sha384=DC910F5E499F... )&gt;
+(c) 2026 Ribose Inc. Any trade name used in this document...
+// &lt;( MUTABLE Approved-May )&gt;</code></pre>
+        <p>When muted:</p>
+        <pre><code>// &lt;( MUTED Approved-May sha384=DC910F5E499F... )&gt;</code></pre>
+
+        <h2 id="group-keys">Group Keys</h2>
+        <p>
+          Engyon supports simple and advanced key management: passphrase-derived keys, local key
+          files, SmartCards/HSMs, online key servers, timed declassification, and k-of-n group control.
+        </p>
+        <pre><code>// &lt;( SIGNED ... )&gt;
+// &lt;( KEY Deputies sha384=86716A025E4AAF0347C9... )&gt;
+// &lt;( CERT Alice sha384=7725AD485A8EBDE97BB04E86C1... )&gt;
+  .. document body ..
+// &lt;( UNKEY Deputies )&gt;
+// &lt;( SIGNATURE ... )&gt;</code></pre>
+
+        <h2 id="classified">Classified Blocks</h2>
+        <p>
+          A block of text can be marked as needing confidentiality protection by enclosing it between
+          CLASSIFY and UNCLASSIFY (BEGIN/END) statements:
+        </p>
+        <pre><code>// &lt;( CLASSIFY Deputies aes256siv )&gt;
+Confidential Source 13 is Mallory.
+// &lt;( UNCLASSIFY Deputies )&gt;</code></pre>
+        <p>After encryption, the plaintext is replaced:</p>
+        <pre><code>// &lt;( CLASSIFIED Deputies aes256siv:base64=0mlH0RxyPOf8b1r.. )&gt;</code></pre>
+
+        <h2 id="signed">Signed (Integrity-Protected) Blocks</h2>
+        <pre><code>// &lt;( SIGNED Alice ecdsap384 )&gt;
+A reward of $3.14 is offered for information leading to arrest of Bob.
+// &lt;( SIGNATURE Alice ecdsap384:base64=fI3m+vgcovG1Olu31WPVyh.. )&gt;</code></pre>
+        <p>
+          Signature blocks can be inside or outside classified blocks, allowing classified signatures
+          and verification of mixed unclassified/classified data.
+        </p>
+
+        <h2 id="crypto">Cryptographic Realization</h2>
+        <p>
+          The cryptographic core uses international and national standard algorithms. A baseline set
+          consists of AES-256, SHA2-384, ECDSA P-384, and RSA with 3072-bit key — corresponding to
+          CNSA suite requirements for TOP SECRET classification.
+        </p>
+        <h3>Symmetric Authenticated Encryption</h3>
+        <p>
+          A nonce-reuse/misuse resistant AEAD mechanism is used (AES-256 in SIV mode, RFC 5297).
+          SIV ciphertext is always 16 bytes larger than plaintext; the authentication tag serves as
+          the synthetic IV.
+        </p>
+        <h3>Signatures</h3>
+        <p>
+          A deterministic signature function is used (deterministic ECDSA, RFC 6979) so that matching
+          signatures are always generated if the text is unmodified.
+        </p>
+      </article>
+    </div>
+  </div>
+</BaseLayout>

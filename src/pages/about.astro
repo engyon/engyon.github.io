@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { SITE } from '../config/site'
+
+const colors = [
+  { name: 'Teal', hex: '#0b3d4a', role: 'The deep ocean — depth, grounding, trust', text: 'light' },
+  { name: 'Paper', hex: '#f7f3ec', role: 'The clean surface — readability, clarity', text: 'dark' },
+  { name: 'Copper', hex: '#b8633e', role: 'The forge — primary actions, energy', text: 'light' },
+  { name: 'Gold', hex: '#e8b06b', role: 'The seal — highlights, signatures', text: 'dark' },
+]
+
+const ecosystem = [
+  {
+    name: 'enprot',
+    url: SITE.github,
+    description: 'The reference CLI implementation. Encrypts, decrypts, stores, fetches, signs, and verifies EPT documents.',
+    category: 'Core',
+  },
+  {
+    name: 'rsd-engyon-syntax',
+    url: 'https://github.com/riboseinc/rsd-engyon-syntax',
+    description: 'The normative specification for Engyon Protected Text (RSD 12001).',
+    category: 'Specification',
+  },
+  {
+    name: 'Botan 3',
+    url: 'https://botan.randombit.net',
+    description: 'The cryptographic backend. AES, SHA-3, Ed25519, ML-DSA — all via the botan-rs crate.',
+    category: 'Crypto',
+  },
+  {
+    name: 'librnp',
+    url: 'https://github.com/rnpgp/rnp',
+    description: 'OpenPGP signature support via rnp-rs. Required dep — not optional.',
+    category: 'Crypto',
+  },
+]
+---
+
+<BaseLayout
+  title="About — Engyon"
+  description="Engyon is the Engyon Protected Text (EPT) system: cryptographic confidentiality, integrity, and provenance for collaborative text documents."
+>
+  <section class="relative overflow-hidden pt-32 pb-16">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-10 top-10 font-[var(--font-display)] leading-none text-[var(--ey-c-accent)] opacity-[0.04]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >
+        EPT
+      </span>
+    </div>
+
+    <div class="relative mx-auto max-w-4xl px-6">
+      <p class="ey-eyebrow ey-animate-rise">ABOUT</p>
+      <h1 class="ey-animate-rise ey-delay-1 mt-3">
+        Protection that lives<br /><span class="ey-text-gradient italic">inside the text.</span>
+      </h1>
+      <p class="ey-animate-rise ey-delay-2 mt-6 max-w-2xl text-xl leading-relaxed text-[var(--ey-c-text-2)]">
+        Engyon is a system for embedding cryptographic confidentiality, integrity, and provenance
+        directly into text-based documents. It works in any file format, any language, any editor.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">THE VISION</p>
+    <h2 class="mb-6">A document model that protects itself.</h2>
+    <div class="ey-prose">
+      <p>
+        Most security tools sit <em>around</em> documents — encrypted volumes, access
+        control lists, DRM wrappers. Engyon takes a different approach: protection
+        lives <strong>inside</strong> the document itself, as human-readable annotations
+        in the host language's comment syntax.
+      </p>
+      <p>
+        This means a single text file can contain both public and classified sections.
+        An unclassified version replaces classified blocks with opaque ciphertext
+        references. The same file can be reclassified, restoring the original content.
+        Signatures remain valid across classification transitions because they cover
+        the ciphertext representation.
+      </p>
+      <p>
+        The result is a format that supports <strong>collaborative editing</strong> at
+        different clearance levels, <strong>merge-friendly</strong> version control,
+        and <strong>self-describing</strong> crypto parameters — all in plain text.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">THE ECOSYSTEM</p>
+    <h2 class="mb-8">Components.</h2>
+    <div class="grid gap-4">
+      {ecosystem.map((item) => (
+        <a href={item.url} class="ey-card flex items-start justify-between gap-4">
+          <div>
+            <p class="mb-1 font-[var(--font-mono)] text-xs text-[var(--ey-c-accent)]">{item.category}</p>
+            <h3 class="text-lg">{item.name}</h3>
+            <p class="mt-1 text-sm text-[var(--ey-c-text-2)]">{item.description}</p>
+          </div>
+          <svg viewBox="0 0 24 24" class="mt-1 h-5 w-5 shrink-0 text-[var(--ey-c-text-3)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17L17 7M7 7h10v10" />
+          </svg>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">THE STANDARD</p>
+    <h2 class="mb-6">Ribose Standard RSD 12001.</h2>
+    <div class="ey-prose">
+      <p>
+        The Engyon Protected Text syntax is formally specified in
+        <strong>Ribose Standard RSD 12001</strong>, developed by
+        <a href="https://www.ribose.com">Ribose Group Inc.</a>
+        Ribose is the asymmetric security company — a developer of open-source
+        security technologies working with ISO, CalConnect, and the Cloud Security Alliance.
+      </p>
+      <p>
+        The full specification is available on this site at
+        <a href="/spec/">/spec/</a> and covers the EPT statement grammar, separator
+        configuration, block types (CLASSIFY, IMMUTABLE, SIGNED, KEY, CERT),
+        cryptographic realization, and key management.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">COLOR IDENTITY</p>
+    <h2 class="mb-8">Visual language.</h2>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {colors.map((c) => (
+        <div class="overflow-hidden rounded-xl border border-[var(--ey-c-card-border)]">
+          <div class="flex h-24 items-center justify-center" style={`background: ${c.hex};`}>
+            <span class={`font-[var(--font-mono)] text-sm font-medium ${c.text === 'light' ? 'text-white' : 'text-[var(--color-teal)]'}`}>{c.hex}</span>
+          </div>
+          <div class="bg-[var(--ey-c-card)] p-3">
+            <p class="font-[var(--font-display)] font-semibold">{c.name}</p>
+            <p class="text-xs text-[var(--ey-c-text-3)]">{c.role}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

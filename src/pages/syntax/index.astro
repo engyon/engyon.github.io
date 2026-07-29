@@ -1,0 +1,226 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const sections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'separators', label: 'Separators' },
+  { id: 'directives', label: 'Directives' },
+  { id: 'classified', label: 'Classified Blocks' },
+  { id: 'signed', label: 'Signed Blocks' },
+  { id: 'immutable', label: 'Immutable Blocks' },
+  { id: 'keys', label: 'Key Management' },
+  { id: 'cas', label: 'Content-Addressed Storage' },
+  { id: 'crypto', label: 'Cryptographic Realization' },
+]
+---
+
+<BaseLayout
+  title="EPT Syntax — Engyon"
+  description="Engyon Protected Text (EPT) syntax reference: directives, separators, blocks, and cryptographic realization."
+>
+  <div class="mx-auto max-w-7xl px-6 pt-32 pb-20">
+    <div class="grid gap-12 lg:grid-cols-[220px_1fr]">
+      <!-- Sidebar TOC -->
+      <aside class="hidden lg:block">
+        <nav class="sticky top-24 space-y-1">
+          <p class="ey-eyebrow mb-3">ON THIS PAGE</p>
+          {sections.map((s) => (
+            <a href={`#${s.id}`} class="block rounded-lg px-3 py-1.5 text-sm text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-accent)]">
+              {s.label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <div class="ey-prose max-w-3xl">
+        <p class="ey-eyebrow">REFERENCE</p>
+        <h1 class="!mb-2">EPT Syntax</h1>
+        <p class="text-lg text-[var(--ey-c-text-2)]">
+          Engyon Protected Text is a human-editable annotation method that adds
+          cryptographic confidentiality and integrity to any text file.
+        </p>
+
+        <h2 id="overview">Overview</h2>
+        <p>
+          EPT directives are embedded in the host language's comment syntax so they
+          don't affect rendering or compilation. An EPT document can contain both
+          public and classified sections, with different access levels for different
+          collaborators.
+        </p>
+        <p>
+          The core operations are:
+        </p>
+        <ul>
+          <li><strong>Encrypt / Decrypt</strong> — reversible AEAD encryption of named segments ("WORD"s)</li>
+          <li><strong>Store / Fetch</strong> — content-addressed storage for large or sensitive blocks</li>
+          <li><strong>Sign / Verify</strong> — digital signatures over content</li>
+          <li><strong>Immutable / Mutable</strong> — hash-based integrity protection</li>
+        </ul>
+
+        <h2 id="separators">Separators</h2>
+        <p>
+          EPT statements appear between configurable left and right separators. The
+          defaults are designed to look like comments in C-like languages:
+        </p>
+        <pre><code>// &lt;( STATEMENT )&gt;</code></pre>
+        <p>Common separator configurations per host language:</p>
+        <table>
+          <thead><tr><th>Format</th><th>Left separator</th><th>Right separator</th></tr></thead>
+          <tbody>
+            <tr><td>C, C++, Rust, AsciiDoc</td><td><code>// &lt;(</code></td><td><code>)&gt;</code></td></tr>
+            <tr><td>Shell, Python, YAML</td><td><code># &lt;(</code></td><td><code>)&gt;</code></td></tr>
+            <tr><td>HTML, XML, Markdown</td><td><code>&lt;!-- &lt;(</code></td><td><code>)&gt; --&gt;</code></td></tr>
+            <tr><td>LaTeX</td><td><code>% &lt;(</code></td><td><code>)&gt;</code></td></tr>
+          </tbody>
+        </table>
+        <p>
+          Separators are configurable via <code>-l</code>/<code>--left-separator</code>
+          and <code>-r</code>/<code>--right-separator</code> CLI flags, or the config file.
+        </p>
+
+        <h2 id="directives">Directives</h2>
+        <p>The canonical directive vocabulary:</p>
+        <table>
+          <thead><tr><th>Directive</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>BEGIN WORD</code></td><td>Opens a named segment</td></tr>
+            <tr><td><code>END WORD</code></td><td>Closes a named segment</td></tr>
+            <tr><td><code>ENCRYPTED WORD ...</code></td><td>Encrypted segment (contains DATA lines or STORED pointer)</td></tr>
+            <tr><td><code>DATA base64</code></td><td>Base64-encoded ciphertext (48 bytes per line)</td></tr>
+            <tr><td><code>STORED WORD hash</code></td><td>Content-addressed storage pointer</td></tr>
+            <tr><td><code>IMMUTABLE name hash</code></td><td>Opens an integrity-protected block</td></tr>
+            <tr><td><code>MUTABLE name</code></td><td>Closes an IMMUTABLE block</td></tr>
+            <tr><td><code>MUTED name hash</code></td><td>Sanitized form of IMMUTABLE (content replaced by hash)</td></tr>
+            <tr><td><code>KEY name hash</code></td><td>Defines a key binding scope</td></tr>
+            <tr><td><code>UNKEY name</code></td><td>Closes a KEY scope</td></tr>
+            <tr><td><code>CERT name hash</code></td><td>Defines a certificate binding scope</td></tr>
+            <tr><td><code>UNCERT name</code></td><td>Closes a CERT scope</td></tr>
+          </tbody>
+        </table>
+        <p>
+          The RSD spec vocabulary (<code>CLASSIFY</code>/<code>UNCLASSIFY</code>/<code>CLASSIFIED</code>/<code>SIGNED</code>/<code>SIGNATURE</code>)
+          is accepted as input-only aliases. The writer always emits the canonical form.
+        </p>
+
+        <h2 id="classified">Classified Blocks</h2>
+        <p>
+          A block of text can be marked for confidentiality protection by enclosing
+          it between <code>BEGIN</code>/<code>END</code> statements with a WORD name.
+          The WORD maps to a shared symmetric key.
+        </p>
+        <pre><code>// &lt;( BEGIN database_url )&gt;
+postgres://localhost/myapp
+// &lt;( END database_url )&gt;</code></pre>
+        <p>
+          After encryption, the plaintext is replaced with ciphertext:
+        </p>
+        <pre><code>// &lt;( ENCRYPTED database_url pbkdf:$argon2id$... cipher:aes-256-siv )&gt;
+// &lt;( DATA SGVsbG8gV29ybGQhIFRoaXMgaXMgZW5jcnlwdGVkIGRhdGEu )&gt;
+// &lt;( END database_url )&gt;</code></pre>
+        <p>
+          The <code>pbkdf:</code> and <code>cipher:</code> extfields are self-describing
+          metadata — the encrypted block carries its own key-derivation parameters and
+          cipher algorithm, so no external configuration is needed to decrypt.
+        </p>
+
+        <h2 id="signed">Signed Blocks</h2>
+        <p>
+          Blocks that require integrity protection are enclosed in signed scopes.
+          enprot supports Ed25519, ECDSA P-384, RSA, ML-DSA (post-quantum), and
+          OpenPGP signatures via librnp.
+        </p>
+        <pre><code>// &lt;( BEGIN contract )&gt;
+The reward is $3.14 for information leading to the arrest of Bob.
+// &lt;( END contract )&gt;
+// &lt;( CHAIN signer:abc123 sig:base64... parents:hash1,hash2 )&gt;</code></pre>
+        <p>
+          Signatures cover the ciphertext representation of all blocks, so they remain
+          valid across classification transitions (classified → unclassified → classified).
+        </p>
+
+        <h2 id="immutable">Immutable Blocks</h2>
+        <p>
+          Content that must not change can be locked with a hash:
+        </p>
+        <pre><code>// &lt;( IMMUTABLE license sha3-256=a1b2c3... )&gt;
+MIT License — Copyright (c) 2026 Ribose Inc.
+// &lt;( MUTABLE license )&gt;</code></pre>
+        <p>
+          When sanitized, the content is replaced by a MUTED pointer:
+        </p>
+        <pre><code>// &lt;( MUTED license sha3-256=a1b2c3... )&gt;</code></pre>
+        <p>
+          This is not cryptographic confidentiality — it's integrity protection
+          against accidental modification. The hash is verified on every parse.
+        </p>
+
+        <h2 id="keys">Key Management</h2>
+        <p>
+          Engyon supports a wide spectrum of key management:
+        </p>
+        <ul>
+          <li><strong>Passphrase-derived</strong> — PBKDF2, Argon2, Scrypt via PHC-string format</li>
+          <li><strong>Local key files</strong> — PEM-encoded private keys</li>
+          <li><strong>Hardware</strong> — SmartCards, HSMs, TPMs (future)</li>
+          <li><strong>Multi-recipient</strong> — ML-KEM encapsulation for public-key encryption</li>
+          <li><strong>Threshold</strong> — k-of-n group signing via Confium (future)</li>
+        </ul>
+        <p>
+          Within the EPT syntax, key scopes are defined with <code>KEY</code>/<code>UNKEY</code>
+          and certificate scopes with <code>CERT</code>/<code>UNCERT</code>:
+        </p>
+        <pre><code>// &lt;( KEY deputies sha3-256=86716A... )&gt;
+  ...content signed under this key...
+// &lt;( UNKEY deputies )&gt;</code></pre>
+
+        <h2 id="cas">Content-Addressed Storage</h2>
+        <p>
+          Large ciphertext blobs or frequently-referenced content can be stored in
+          a content-addressed store (CAS). The document references them by hash:
+        </p>
+        <pre><code>// &lt;( STORED database_url ct sha3-256=DC910F5E499F8B... )&gt;</code></pre>
+        <p>
+          The <code>ct</code> keyword indicates the stored blob is ciphertext. The
+          enprot CLI manages the CAS directory automatically — <code>enprot store</code>
+          writes blobs, <code>enprot fetch</code> retrieves them.
+        </p>
+
+        <h2 id="crypto">Cryptographic Realization</h2>
+        <p>
+          Engyon adopts a flexible approach to cryptographic algorithms, emphasizing
+          international and national standards:
+        </p>
+        <h3>Symmetric AEAD</h3>
+        <ul>
+          <li><strong>AES-256-SIV</strong> (RFC 5297) — default; nonce-misuse resistant</li>
+          <li><strong>AES-256-GCM</strong> — high-performance hardware-accelerated</li>
+          <li><strong>AES-256-GCM-SIV</strong> (RFC 8452) — via RustCrypto (Botan doesn't implement)</li>
+          <li><strong>Deterministic variants</strong> — <code>-det</code> suffix; nonce derived from plaintext via HKDF + HMAC, enabling CAS dedup on encrypted segments</li>
+        </ul>
+        <h3>Signatures</h3>
+        <ul>
+          <li><strong>Ed25519</strong> — default; fast, compact, deterministic</li>
+          <li><strong>ECDSA P-384</strong> — CNSA suite compliant</li>
+          <li><strong>RSA 3072</strong> — legacy compatibility</li>
+          <li><strong>ML-DSA-65</strong> (FIPS 204) — post-quantum</li>
+        </ul>
+        <h3>Key Derivation</h3>
+        <ul>
+          <li><strong>Argon2id</strong> — memory-hard; recommended for passphrase-derived keys</li>
+          <li><strong>Scrypt</strong> — alternative memory-hard KDF</li>
+          <li><strong>PBKDF2-HMAC-SHA-512</strong> — NIST-compatible fallback</li>
+        </ul>
+        <h3>Hashing</h3>
+        <ul>
+          <li><strong>SHA-3-256</strong> — default for CAS and integrity</li>
+          <li><strong>SHA-3-512</strong> — for signatures</li>
+        </ul>
+        <p>
+          All cryptographic transformations are designed to be <strong>deterministic</strong> —
+          the same input yields the same ciphertext and the same hash, enabling content-addressed
+          deduplication even on encrypted segments.
+        </p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

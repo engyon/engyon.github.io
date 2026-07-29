@@ -1,6 +1,9 @@
-
 node_modules
+dist
+.astro
 tmp
 artifacts
-dist
 _DocPage
+.DS_Store
+.env
+.env.production

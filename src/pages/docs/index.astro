@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const guides = [
+  {
+    title: 'Installation',
+    href: '/docs/install/',
+    description: 'Install enprot via cargo, Homebrew, or download prebuilt binaries for Linux, macOS, and Windows.',
+    icon: 'download',
+  },
+  {
+    title: 'Quick start',
+    href: '/docs/quickstart/',
+    description: 'Encrypt, decrypt, store, fetch, and sign your first EPT document in five minutes.',
+    icon: 'play',
+  },
+  {
+    title: 'CLI reference',
+    href: '/docs/cli/',
+    description: 'Every subcommand, flag, and option. encrypt, decrypt, store, fetch, verify, inspect, merge, resolve.',
+    icon: 'terminal',
+  },
+  {
+    title: 'Configuration',
+    href: '/docs/config/',
+    description: 'Config files, environment variables, policy enforcement, and FIPS mode.',
+    icon: 'settings',
+  },
+  {
+    title: 'Git integration',
+    href: '/docs/git/',
+    description: 'Use enprot as a Git smudge/clean filter and merge driver for automatic encryption at rest.',
+    icon: 'git',
+  },
+  {
+    title: 'Deterministic AEAD',
+    href: '/docs/det-aead/',
+    description: 'How deterministic encryption enables CAS dedup on ciphertext — same plaintext, same ciphertext.',
+    icon: 'fingerprint',
+  },
+]
+---
+
+<BaseLayout
+  title="Docs — Engyon"
+  description="Documentation for enprot, the Engyon Protected Text CLI."
+>
+  <section class="mx-auto max-w-5xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow ey-animate-rise">DOCUMENTATION</p>
+    <h1 class="ey-animate-rise ey-delay-1 mt-3 mb-4">
+      Using <span class="ey-text-gradient italic">enprot.</span>
+    </h1>
+    <p class="ey-animate-rise ey-delay-2 mb-12 max-w-2xl text-xl text-[var(--ey-c-text-2)]">
+      <code class="rounded bg-[var(--ey-c-divider)] px-2 py-0.5 font-[var(--font-mono)] text-base">enprot</code>
+      is the reference implementation of EPT. It's a subcommand-style CLI:
+      <code class="rounded bg-[var(--ey-c-divider)] px-2 py-0.5 font-[var(--font-mono)] text-base">enprot &#123;encrypt, decrypt, store, fetch, verify, inspect, merge, resolve&#125;</code>.
+    </p>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      {guides.map((g) => (
+        <a href={g.href} class="ey-card group">
+          <h3 class="mb-1 text-lg group-hover:text-[var(--ey-c-accent)]">{g.title}</h3>
+          <p class="text-sm text-[var(--ey-c-text-2)]">{g.description}</p>
+          <span class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[var(--ey-c-accent)]">
+            Read
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
