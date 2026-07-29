@@ -1,123 +1,231 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import EptDemo from '../components/EptDemo.vue'
 import { SITE } from '../config/site'
 
 const features = [
   {
-    title: 'Inline encryption',
-    icon: 'lock',
-    description: 'Encrypt individual sections of any text file with AEAD ciphers. The rest of the file stays readable.',
+    title: 'Inline AEAD encryption',
+    description: 'Encrypt individual sections of any text file with AES-256-SIV, AES-256-GCM, or AES-256-GCM-SIV. Deterministic variants derive nonces from plaintext for CAS dedup.',
+    tag: 'Confidentiality',
   },
   {
     title: 'Content-addressed storage',
-    icon: 'database',
-    description: 'Large or sensitive blocks are stored by their hash. Documents stay compact; blobs are fetched on demand.',
+    description: 'Large or sensitive blocks are stored by SHA-3-256 hash. Documents stay compact — blobs are fetched on demand from local, S3, or IPFS backends.',
+    tag: 'Storage',
   },
   {
     title: 'Digital signatures',
-    icon: 'pen',
-    description: 'Sign sections with Ed25519, ML-DSA, or OpenPGP keys. Verify integrity without leaving the file.',
+    description: 'Sign sections with Ed25519, ECDSA P-384, RSA 3072, ML-DSA-65 (post-quantum), or OpenPGP via librnp. Signatures survive classification transitions.',
+    tag: 'Integrity',
   },
   {
-    title: 'Immutable blocks',
-    icon: 'shield',
-    description: 'Lock content with hash-based integrity. Tampering is detected immediately on verify.',
+    title: 'Immutable integrity blocks',
+    description: 'Lock content with hash-based protection. Any tampering is detected on verify. Mute blocks to replace content with an opaque hash pointer.',
+    tag: 'Integrity',
   },
   {
-    title: 'Merge-friendly',
-    icon: 'git',
-    description: 'Segments are independent and commute at the block level. Git merges, rebases, and cherry-picks just work.',
+    title: 'Merge-friendly segments',
+    description: 'EPT segments are independent and commute at the block level. Git merges, rebases, and cherry-picks work without conflicts — even across classification levels.',
+    tag: 'Collaboration',
   },
   {
-    title: 'Any text format',
-    icon: 'code',
-    description: 'EPT directives live in comments — C, Rust, Python, shell, Markdown, AsciiDoc, LaTeX. Zero rendering impact.',
+    title: 'Host-language agnostic',
+    description: 'EPT directives live in comments. Works in C, Rust, Python, shell, YAML, Markdown, AsciiDoc, LaTeX, HTML, XML. Zero rendering impact.',
+    tag: 'Compatibility',
+  },
+  {
+    title: 'Multi-recipient encryption',
+    description: 'Encrypt for multiple recipients using ML-KEM (FIPS 203) encapsulation. Each recipient gets their own ciphertext; the document carries all of them.',
+    tag: 'Confidentiality',
+  },
+  {
+    title: 'Provenance chain anchors',
+    description: 'Build a signed chain of anchors — each carrying parents, timestamps, and mutation types. Verify the full provenance history of any document.',
+    tag: 'Provenance',
+  },
+  {
+    title: 'Capability-ledger model',
+    description: 'Track who signed what, when, and with which threshold scheme. Support for Confium threshold signing (FROST, CMP20) — identity-free, key-distribution-free.',
+    tag: 'Provenance',
   },
 ]
 
+const useCases = [
+  {
+    title: 'Classified government documents',
+    description: 'Mark sections at different clearance levels. Unclassified versions replace classified content with opaque ciphertext — the same file serves both audiences.',
+    icon: 'shield',
+  },
+  {
+    title: 'Collaborative editing with secrets',
+    description: 'Team members at different trust levels edit the same file. Encrypted segments are invisible to those without the key. Git history works normally.',
+    icon: 'users',
+  },
+  {
+    title: 'Supply-chain manifest signing',
+    description: 'Sign build manifests, SBOMs, and provenance attestations inline. Verifiers check signatures without external tooling — the proof is in the file.',
+    icon: 'package',
+  },
+  {
+    title: 'Redactable public documents',
+    description: 'Publish a document with classified sections muted (hash pointers). Readers see the structure; content is available only to authorized parties.',
+    icon: 'eye-off',
+  },
+]
+
+const comparisons = [
+  { feature: 'Encryption lives inside the file', enprot: true, gitCrypt: false, sops: false, age: false },
+  { feature: 'Partial encryption (per-section)', enprot: true, gitCrypt: false, sops: true, age: false },
+  { feature: 'Content-addressed storage', enprot: true, gitCrypt: false, sops: false, age: false },
+  { feature: 'Inline digital signatures', enprot: true, gitCrypt: false, sops: false, age: false },
+  { feature: 'Git merge-friendly', enprot: true, gitCrypt: true, sops: false, age: false },
+  { feature: 'Post-quantum (ML-DSA, ML-KEM)', enprot: true, gitCrypt: false, sops: false, age: false },
+  { feature: 'OpenPGP support', enprot: true, gitCrypt: false, sops: false, age: true },
+  { feature: 'Deterministic encryption (CAS dedup)', enprot: true, gitCrypt: false, sops: false, age: false },
+  { feature: 'Any text format (not just YAML/JSON)', enprot: true, gitCrypt: true, sops: false, age: false },
+]
+
 const stats = [
-  { value: '6', label: 'Cipher modes' },
-  { value: '3', label: 'Platforms' },
-  { value: '0', label: 'Runtime deps (static)' },
+  { value: '5', label: 'AEAD cipher modes' },
+  { value: '3', label: 'Platforms (Linux, macOS, Windows)' },
+  { value: '0', label: 'Runtime dependencies (static)' },
+  { value: '1.88', label: 'MSRV (Rust)' },
 ]
 ---
 
 <BaseLayout>
-  <!-- Hero -->
-  <section class="relative overflow-hidden pt-32 pb-20 lg:min-h-[85vh] lg:flex lg:items-center">
+  <!-- Hero with interactive demo -->
+  <section class="relative overflow-hidden pt-28 pb-20 lg:min-h-[85vh] lg:flex lg:items-center">
     <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
-      <span
-        class="absolute -right-16 top-0 font-[var(--font-display)] leading-none text-[var(--ey-c-accent)] opacity-[0.04]"
-        style="font-size: clamp(20rem, 40vw, 40rem);"
-      >
-        EPT
-      </span>
+      <span class="absolute -right-16 top-0 font-[var(--font-display)] leading-none text-[var(--ey-c-accent)] opacity-[0.04]" style="font-size: clamp(20rem, 40vw, 40rem);">EPT</span>
     </div>
 
-    <div class="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 lg:grid-cols-[1.1fr_0.9fr]">
+    <div class="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 lg:grid-cols-[1.05fr_0.95fr]">
       <div class="space-y-7">
         <p class="ey-eyebrow ey-animate-rise">ENGYON PROTECTED TEXT</p>
         <h1 class="ey-animate-rise ey-delay-1">
-          Confidentiality and provenance<br />
-          for <span class="ey-text-gradient italic">collaborative text.</span>
+          Confidentiality and provenance<br />for <span class="ey-text-gradient italic">collaborative text.</span>
         </h1>
         <p class="ey-animate-rise ey-delay-2 max-w-xl text-lg leading-relaxed text-[var(--ey-c-text-2)] lg:text-xl">
-          Engyon embeds encryption, content-addressed storage, and signed chain anchors
-          inside any text-based file — without breaking the host language's syntax.
+          Embed encryption, content-addressed storage, and signed chain anchors
+          inside any text file — without breaking the host language. One file,
+          multiple clearance levels, zero external dependencies.
         </p>
         <div class="ey-animate-rise ey-delay-3 flex flex-wrap gap-4">
           <a href="/docs/" class="ey-btn ey-btn-primary">
             Get started
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </a>
           <a href="/syntax/" class="ey-btn ey-btn-ghost">EPT Syntax</a>
         </div>
 
-        <dl class="ey-animate-rise ey-delay-4 mt-12 flex gap-8 border-t border-[var(--ey-c-divider)] pt-8">
+        <dl class="ey-animate-rise ey-delay-4 mt-12 grid grid-cols-2 gap-6 border-t border-[var(--ey-c-divider)] pt-8 sm:grid-cols-4">
           {stats.map((s) => (
             <div>
-              <dt class="font-[var(--font-display)] text-3xl font-bold text-[var(--ey-c-text-1)]">{s.value}</dt>
-              <dd class="text-sm text-[var(--ey-c-text-3)]">{s.label}</dd>
+              <dt class="font-[var(--font-display)] text-2xl font-bold text-[var(--ey-c-text-1)]">{s.value}</dt>
+              <dd class="text-xs text-[var(--ey-c-text-3)]">{s.label}</dd>
             </div>
           ))}
         </dl>
       </div>
 
-      <!-- Code example -->
       <div class="ey-animate-rise ey-delay-3">
-        <div class="rounded-2xl border border-[var(--ey-c-card-border)] bg-[var(--color-teal-deep)] p-6 shadow-2xl">
-          <div class="mb-4 flex items-center gap-2">
-            <span class="h-3 w-3 rounded-full bg-[var(--ey-c-accent)]"></span>
-            <span class="font-[var(--font-mono)] text-xs text-[var(--ey-c-text-3)]">config.rs</span>
-          </div>
-          <pre class="overflow-x-auto font-[var(--font-mono)] text-sm leading-relaxed"><code><span class="text-[var(--ey-c-text-3)]">// Database credentials — encrypted at rest</span>
-<span class="text-[var(--color-gold-soft)]">// &lt;(</span> <span class="text-[var(--color-copper-bright)]">ENCRYPTED</span> db_url <span class="text-[var(--color-gold-soft)]">pbkdf:$argon2id$... cipher:aes-256-siv )</span><span class="text-[var(--color-gold-soft)]">&gt;</span>
-<span class="text-[var(--color-gold-soft)]">// &lt;(</span> <span class="text-[var(--color-copper-bright)]">DATA</span> SGVsbG8gV29ybGQhIFRoaXMg... <span class="text-[var(--color-gold-soft)]">&gt;</span>
-<span class="text-[var(--color-gold-soft)]">// &lt;(</span> <span class="text-[var(--color-copper-bright)]">END</span> db_url <span class="text-[var(--color-gold-soft)]">)&gt;</span>
-
-<span class="text-[var(--ey-c-text-3)]">// License — integrity-protected</span>
-<span class="text-[var(--color-gold-soft)]">// &lt;(</span> <span class="text-[var(--color-copper-bright)]">IMMUTABLE</span> license sha3-256=a1b2c3... <span class="text-[var(--color-gold-soft)]">)&gt;</span>
-<span class="text-[var(--color-paper-soft)]">MIT License — Copyright (c) 2026</span>
-<span class="text-[var(--color-gold-soft)]">// &lt;(</span> <span class="text-[var(--color-copper-bright)]">MUTABLE</span> license <span class="text-[var(--color-gold-soft)]">)&gt;</span></code></pre>
-        </div>
+        <EptDemo client:load />
+        <p class="mt-4 text-center text-sm text-[var(--ey-c-text-3)]">
+          Click the tabs to see how enprot transforms a document →
+        </p>
       </div>
     </div>
   </section>
 
-  <!-- Features -->
+  <!-- Features grid -->
   <section class="mx-auto max-w-7xl px-6 py-20">
     <p class="ey-eyebrow mb-3 text-center">CAPABILITIES</p>
-    <h2 class="mb-12 text-center">Everything you need to protect<br /><span class="ey-text-gradient italic">text at rest.</span></h2>
+    <h2 class="mb-4 text-center">Everything you need to protect<br /><span class="ey-text-gradient italic">text at rest.</span></h2>
+    <p class="mx-auto mb-12 max-w-2xl text-center text-[var(--ey-c-text-2)]">
+      Nine capabilities covering confidentiality, integrity, provenance, and collaboration —
+      all embedded in the document itself.
+    </p>
 
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {features.map((f) => (
         <div class="ey-card">
-          <h3 class="mb-2 text-xl">{f.title}</h3>
-          <p class="text-[var(--ey-c-text-2)]">{f.description}</p>
+          <span class="mb-2 inline-block rounded-full bg-[var(--ey-c-bg-soft)] px-2.5 py-0.5 font-[var(--font-mono)] text-xs text-[var(--ey-c-accent)]">{f.tag}</span>
+          <h3 class="mb-2 text-lg">{f.title}</h3>
+          <p class="text-sm text-[var(--ey-c-text-2)]">{f.description}</p>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Use cases -->
+  <section class="mx-auto max-w-7xl px-6 py-20">
+    <p class="ey-eyebrow mb-3 text-center">USE CASES</p>
+    <h2 class="mb-12 text-center">Who is it for?</h2>
+    <div class="grid gap-5 md:grid-cols-2">
+      {useCases.map((uc) => (
+        <div class="ey-card flex gap-4">
+          <div class="flex-1">
+            <h3 class="mb-1 text-lg">{uc.title}</h3>
+            <p class="text-sm text-[var(--ey-c-text-2)]">{uc.description}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Comparison table -->
+  <section class="mx-auto max-w-4xl px-6 py-20">
+    <p class="ey-eyebrow mb-3 text-center">COMPARISON</p>
+    <h2 class="mb-12 text-center">How does Engyon compare?</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b-2 border-[var(--ey-c-divider-strong)]">
+            <th class="py-3 pr-4 text-left font-[var(--font-display)]">Feature</th>
+            <th class="px-4 py-3 text-center font-[var(--font-display)] text-[var(--ey-c-accent)]">enprot</th>
+            <th class="px-4 py-3 text-center font-[var(--font-display)] text-[var(--ey-c-text-3)]">git-crypt</th>
+            <th class="px-4 py-3 text-center font-[var(--font-display)] text-[var(--ey-c-text-3)]">SOPS</th>
+            <th class="px-4 py-3 text-center font-[var(--font-display)] text-[var(--ey-c-text-3)]">age</th>
+          </tr>
+        </thead>
+        <tbody>
+          {comparisons.map((row, i) => (
+            <tr class={'border-b border-[var(--ey-c-divider)]' + (i % 2 ? ' bg-[var(--ey-c-bg-soft)]' : '')}>
+              <td class="py-3 pr-4">{row.feature}</td>
+              <td class="px-4 py-3 text-center">
+                {row.enprot ? (
+                  <svg class="mx-auto h-5 w-5 text-[var(--ey-c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                ) : (
+                  <span class="text-[var(--ey-c-text-3)]">—</span>
+                )}
+              </td>
+              <td class="px-4 py-3 text-center">
+                {row.gitCrypt ? (
+                  <svg class="mx-auto h-5 w-5 text-[var(--ey-c-text-2)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                ) : (
+                  <span class="text-[var(--ey-c-text-3)]">—</span>
+                )}
+              </td>
+              <td class="px-4 py-3 text-center">
+                {row.sops ? (
+                  <svg class="mx-auto h-5 w-5 text-[var(--ey-c-text-2)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                ) : (
+                  <span class="text-[var(--ey-c-text-3)]">—</span>
+                )}
+              </td>
+              <td class="px-4 py-3 text-center">
+                {row.age ? (
+                  <svg class="mx-auto h-5 w-5 text-[var(--ey-c-text-2)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
+                ) : (
+                  <span class="text-[var(--ey-c-text-3)]">—</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   </section>
 

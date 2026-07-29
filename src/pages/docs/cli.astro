@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const commands = [
+  { name: 'encrypt', args: '[OPTIONS] <FILES...>', desc: 'Encrypt WORD segments in the input file(s). Replaces BEGIN/END blocks with ENCRYPTED blocks containing AEAD ciphertext.' },
+  { name: 'decrypt', args: '[OPTIONS] <FILES...>', desc: 'Decrypt WORD segments. Reverses encrypt — restores plaintext from ENCRYPTED blocks.' },
+  { name: 'store', args: '[OPTIONS] <FILES...>', desc: 'Store (unencrypted) WORD segments to content-addressed storage. Replaces segments with STORED pointers.' },
+  { name: 'fetch', args: '[OPTIONS] <FILES...>', desc: 'Fetch (unencrypted) WORD segments from CAS. Restores original content from STORED pointers.' },
+  { name: 'encrypt-store', args: '[OPTIONS] <FILES...>', desc: 'Combined: encrypt then store to CAS. The encrypted ciphertext is stored externally; the document keeps a STORED pointer to the ciphertext.' },
+  { name: 'passthrough', args: '[OPTIONS] <FILES...>', desc: 'No-op transform. Reads and re-writes the file unchanged. Useful for verifying parsing correctness.' },
+  { name: 'verify', args: '[OPTIONS] <FILES...>', desc: 'Verify integrity: check IMMUTABLE hashes, MUTED CAS existence, CHAIN signatures. No modifications.' },
+  { name: 'inspect', args: '[OPTIONS] <FILES...>', desc: 'Display the parsed tree structure. Shows every node, its type, WORD, and children. JSON or text output.' },
+  { name: 'merge', args: '[OPTIONS] <FILES...>', desc: 'Three-way WORD-aware merge driver for Git. Resolves conflicts at the block level, not the line level.' },
+  { name: 'resolve', args: '[OPTIONS] <FILES...>', desc: 'Conflict resolver for merge results. Modes: ours, theirs, union, manual. Per-WORD override support.' },
+  { name: 'keygen', args: '[OPTIONS]', desc: 'Generate a new key pair (Ed25519, ECDSA P-384, RSA, ML-DSA-65). Outputs PEM-encoded private and public keys.' },
+  { name: 'fingerprint', args: '<PUBKEY.pem>', desc: 'Compute and display the fingerprint of a public key.' },
+  { name: 'completions', args: '<SHELL>', desc: 'Generate shell completions (bash, fish, zsh, powershell).' },
+]
+
+const commonFlags = [
+  { flag: '-w, --word <WORD[=PASSWORD]>', desc: 'Specify a WORD and its password. Repeatable. Also accepts comma-separated list.' },
+  { flag: '-v, --verbose', desc: 'Increase output verbosity.' },
+  { flag: '-q, --quiet', desc: 'Suppress non-essential output.' },
+  { flag: '-k, --key <KEY=VALUE>', desc: 'Alias for --word. KEY is the WORD name, VALUE is the password.' },
+  { flag: '-c, --casdir <PATH>', desc: 'Content-addressed storage directory. Default: .cas' },
+  { flag: '--policy <POLICY>', desc: 'Crypto policy: default, nist, fips.' },
+  { flag: '--fips', desc: 'Force FIPS/NIST policy (also auto-detected from /proc/sys/crypto/fips_enabled on Linux).' },
+  { flag: '--format <FORMAT>', desc: 'Output format: text (default) or json.' },
+  { flag: '-l, --left-separator <SEP>', desc: 'Left separator (default: // <()' },
+  { flag: '-r, --right-separator <SEP>', desc: 'Right separator (default: )>)' },
+]
+
+const encryptFlags = [
+  { flag: '--cipher <ALG>', desc: 'AEAD cipher: aes-256-siv (default), aes-256-gcm, aes-256-gcm-siv, aes-256-gcm-det, aes-256-gcm-siv-det.' },
+  { flag: '--pbkdf <ALG>', desc: 'KDF: argon2id (default), scrypt, pbkdf2.' },
+  { flag: '--pbkdf-params <PARAMS>', desc: 'Manual KDF parameters (e.g., "t=10,m=131072,p=1").' },
+  { flag: '--pbkdf-disable-cache', desc: 'Disable PBKDF result caching.' },
+  { flag: '--cipher-iv <HEX>', desc: 'Fixed IV (testing only).' },
+  { flag: '--recipient <PUBKEY.pem>', desc: 'ML-KEM multi-recipient encryption. Repeatable.' },
+  { flag: '--signer <PEM>', desc: 'Sign the document with this private key.' },
+  { flag: '--anchor', desc: 'Create a CHAIN anchor (provenance ledger entry).' },
+  { flag: '--inline', desc: 'Keep ciphertext inline (DATA lines). Default.' },
+]
+---
+
+<BaseLayout title="CLI Reference — Engyon Docs" description="Every enprot subcommand, flag, and option.">
+  <div class="mx-auto max-w-4xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">DOCS / CLI REFERENCE</p>
+    <h1 class="mt-2 mb-4">CLI Reference</h1>
+    <p class="mb-8 text-lg text-[var(--ey-c-text-2)]">
+      <code class="rounded bg-[var(--ey-c-divider)] px-2 py-0.5 font-[var(--font-mono)] text-base">enprot</code>
+      is a subcommand-style CLI. Common options work before or after the subcommand name.
+    </p>
+
+    <div class="ey-prose">
+      <h2>Subcommands</h2>
+      <div class="space-y-4">
+        {commands.map((cmd) => (
+          <div class="rounded-xl border border-[var(--ey-c-card-border)] p-5">
+            <div class="mb-1 flex items-baseline gap-2">
+              <code class="font-[var(--font-mono)] text-base font-bold text-[var(--ey-c-accent)]">{cmd.name}</code>
+              <code class="font-[var(--font-mono)] text-xs text-[var(--ey-c-text-3)]">{cmd.args}</code>
+            </div>
+            <p class="text-sm text-[var(--ey-c-text-2)]">{cmd.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <h2>Common flags</h2>
+      <p>These flags are accepted by every subcommand:</p>
+      <table>
+        <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+        <tbody>
+          {commonFlags.map((f) => (
+            <tr>
+              <td><code>{f.flag}</code></td>
+              <td>{f.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Encrypt-specific flags</h2>
+      <p>These flags apply to <code>encrypt</code> and <code>encrypt-store</code>:</p>
+      <table>
+        <thead><tr><th>Flag</th><th>Description</th></tr></thead>
+        <tbody>
+          {encryptFlags.map((f) => (
+            <tr>
+              <td><code>{f.flag}</code></td>
+              <td>{f.desc}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Supported ciphers</h2>
+      <table>
+        <thead><tr><th>Algorithm</th><th>Backend</th><th>Det. variant</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>aes-256-siv</code></td><td>Botan 3</td><td>—</td><td>Default. RFC 5297. Nonce-misuse resistant.</td></tr>
+          <tr><td><code>aes-256-gcm</code></td><td>Botan 3</td><td><code>aes-256-gcm-det</code></td><td>High-performance. Hardware-accelerated.</td></tr>
+          <tr><td><code>aes-256-gcm-siv</code></td><td>RustCrypto</td><td><code>aes-256-gcm-siv-det</code></td><td>RFC 8452. Botan doesn't implement this.</td></tr>
+        </tbody>
+      </table>
+      <p>
+        Deterministic (<code>-det</code>) variants derive the nonce from plaintext via HKDF-SHA256 + HMAC-SHA256.
+        Same plaintext → same ciphertext → CAS dedup works on encrypted segments.
+      </p>
+
+      <h2>Supported signature algorithms</h2>
+      <table>
+        <thead><tr><th>Algorithm</th><th>Key type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>ed25519</code></td><td>Ed25519</td><td>Default. Fast, compact, deterministic.</td></tr>
+          <tr><td><code>ecdsa-p384</code></td><td>ECDSA P-384</td><td>CNSA suite compliant.</td></tr>
+          <tr><td><code>rsa-3072</code></td><td>RSA 3072</td><td>Legacy compatibility.</td></tr>
+          <tr><td><code>ml-dsa-65</code></td><td>ML-DSA (FIPS 204)</td><td>Post-quantum. NIST Round 3.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</BaseLayout>

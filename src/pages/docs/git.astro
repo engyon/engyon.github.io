@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="Git Integration — Engyon Docs" description="Use enprot as Git smudge/clean filters and a merge driver.">
+  <div class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">DOCS / GIT INTEGRATION</p>
+    <h1 class="mt-2 mb-6">Git Integration</h1>
+    <div class="ey-prose">
+      <h2>Smudge / clean filters</h2>
+      <p>Configure Git to automatically encrypt files on commit and decrypt on checkout:</p>
+      <pre><code># .gitattributes
+*.secret filter=enprot diff=enprot merge=enprot
+
+# .git/config
+[filter "enprot"]
+    clean = enprot smudge --word SECRET
+    smudge = enprot clean --word SECRET
+
+[diff "enprot"]
+    textconv = enprot inspect --format json
+
+[merge "enprot"]
+    name = EPT-aware merge driver
+    driver = enprot merge --ours %O --theirs %A --base %P</code></pre>
+
+      <p>With this configuration:</p>
+      <ul>
+        <li><strong>On commit</strong> (clean): enprot encrypts <code>BEGIN</code>/<code>END</code> segments in the file before Git stores it</li>
+        <li><strong>On checkout</strong> (smudge): enprot decrypts <code>ENCRYPTED</code> segments so you see plaintext in your working directory</li>
+        <li><strong>On diff</strong>: Git shows the parsed tree structure (not ciphertext), making diffs readable</li>
+        <li><strong>On merge</strong>: enprot resolves conflicts at the WORD/segment level, not the line level</li>
+      </ul>
+
+      <h2>Why merges work</h2>
+      <p>EPT segments are independent — each <code>BEGIN</code>/<code>END</code> or <code>ENCRYPTED</code> block is self-contained. Two branches that modify different WORDs can merge without conflict. Even when both branches modify the same WORD, the merge driver compares the plaintext (decrypted with the shared key), not the ciphertext.</p>
+
+      <p>For deterministic AEAD (<code>aes-256-gcm-det</code>), identical plaintext produces identical ciphertext. This means:</p>
+      <ul>
+        <li>Two branches adding the same secret → no merge conflict (identical ciphertext)</li>
+        <li>Renames and moves work without re-encryption</li>
+        <li>CAS dedup works across branches and history</li>
+      </ul>
+
+      <h2>Pre-commit hook</h2>
+      <pre><code>#!/bin/sh
+# .git/hooks/pre-commit
+# Verify all EPT blocks have valid hashes/signatures before commit
+enprot verify $(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(rs|py|sh|yaml|md)$')
+if [ $? -ne 0 ]; then
+  echo "EPT verification failed. Fix integrity errors before committing."
+  exit 1
+fi</code></pre>
+
+      <h2>CI pipeline</h2>
+      <pre><code># .github/workflows/verify.yml
+- name: Verify EPT integrity
+  run: enprot verify --strict **/*.secret</code></pre>
+    </div>
+  </div>
+</BaseLayout>

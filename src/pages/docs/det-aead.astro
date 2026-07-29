@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="Deterministic AEAD — Engyon Docs" description="How deterministic encryption enables CAS dedup on ciphertext.">
+  <div class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">DOCS / DETERMINISTIC AEAD</p>
+    <h1 class="mt-2 mb-6">Deterministic AEAD</h1>
+    <div class="ey-prose">
+      <h2>The problem</h2>
+      <p>Standard AEAD ciphers (GCM, SIV) use a random nonce per encryption. This means encrypting the same plaintext twice produces different ciphertext. For CAS-based storage, this is a problem: the same content appears as two different blobs, defeating deduplication.</p>
+
+      <h2>The solution</h2>
+      <p>enprot's deterministic variants (<code>aes-256-gcm-det</code>, <code>aes-256-gcm-siv-det</code>) derive the nonce from the plaintext itself:</p>
+      <pre><code>enc_key = HKDF-SHA256(master_key, "enprot-enc", 32)
+iv_key  = HKDF-SHA256(master_key, "enprot-iv", 32)
+iv      = HMAC-SHA256(iv_key, plaintext)[..12]</code></pre>
+      <p>Same <code>(password, plaintext)</code> pair → same <code>iv</code> → same ciphertext. This enables:</p>
+      <ul>
+        <li><strong>CAS dedup</strong> on encrypted segments — identical secrets across files share the same CAS blob</li>
+        <li><strong>Git-friendly diffs</strong> — unchanged secrets produce unchanged ciphertext</li>
+        <li><strong>Idempotent transforms</strong> — <code>encrypt(encrypt(x)) = encrypt(x)</code></li>
+      </ul>
+
+      <h2>Security tradeoffs</h2>
+      <p>Deterministic encryption leaks whether two ciphertexts encrypt the same plaintext. This is acceptable when:</p>
+      <ul>
+        <li>The same key is used for all instances of a given WORD (the common case)</li>
+        <li>CAS dedup is a requirement (large-scale deployment)</li>
+        <li>The adversary cannot mount chosen-plaintext attacks (offline file processing)</li>
+      </ul>
+      <p>For maximum confidentiality, use <code>aes-256-siv</code> (random nonce per encryption). For CAS-friendly deployments, use <code>aes-256-gcm-siv-det</code>.</p>
+
+      <h2>Usage</h2>
+      <pre><code># Encrypt with deterministic AEAD
+enprot encrypt -w SECRET --cipher aes-256-gcm-siv-det config.txt
+
+# Same content always produces the same ciphertext:
+enprot encrypt -w SECRET --cipher aes-256-gcm-siv-det config.txt
+# → identical output (idempotent)
+
+# Store encrypted content in CAS — dedup works:
+enprot encrypt-store -w SECRET --cipher aes-256-gcm-siv-det config.txt
+# → STORED pointer with deterministic hash</code></pre>
+
+      <h2>Wire format</h2>
+      <p>The deterministic IV derivation is transparent to decryptors — the same key derivation runs during decryption. The cipher extfield records the algorithm:</p>
+      <pre><code>// <( ENCRYPTED word pbkdf:$argon2id$... cipher:aes-256-gcm-siv-det )></code></pre>
+      <p>No additional metadata is needed — the <code>-det</code> suffix in the algorithm name tells enprot to derive the IV.</p>
+    </div>
+  </div>
+</BaseLayout>

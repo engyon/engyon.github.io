@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="Installation — Engyon Docs" description="Install enprot on Linux, macOS, or Windows.">
+  <div class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">DOCS / INSTALL</p>
+    <h1 class="mt-2 mb-6">Installation</h1>
+
+    <div class="ey-prose">
+      <h2>Prerequisites</h2>
+      <p>enprot requires two system libraries:</p>
+      <ul>
+        <li><strong>Botan 3</strong> — the cryptographic backend (AES, SHA-3, Ed25519, ML-DSA, Argon2)</li>
+        <li><strong>librnp</strong> — OpenPGP signature support via <code>rnp-rs</code></li>
+      </ul>
+
+      <h3>macOS</h3>
+      <pre><code>brew install botan rnp
+# If rnp conflicts: brew link --overwrite rnp</code></pre>
+
+      <h3>Linux (Ubuntu/Debian)</h3>
+      <pre><code># enprot's ci/install.sh builds both from source
+sudo apt-get install cmake libjson-c-dev zlib1g-dev libbz2-dev
+./ci/install.sh</code></pre>
+
+      <h3>Windows (MSVC)</h3>
+      <p>The CI script <code>ci/install.ps1</code> builds the full C dependency stack (bzip2, zlib, Botan, json-c, librnp) from source:</p>
+      <pre><code>.\ci\install.ps1</code></pre>
+
+      <h2>Install enprot</h2>
+
+      <h3>From crates.io</h3>
+      <pre><code>cargo install enprot</code></pre>
+
+      <h3>From source</h3>
+      <pre><code>cargo install --git https://github.com/engyon/enprot</code></pre>
+
+      <h3>Prebuilt binaries</h3>
+      <p>Download from <a href="https://github.com/engyon/enprot/releases">GitHub Releases</a> for:</p>
+      <ul>
+        <li><code>x86_64-unknown-linux-musl</code> — fully static, no runtime deps</li>
+        <li><code>x86_64-apple-darwin</code> and <code>aarch64-apple-darwin</code> — universal macOS</li>
+        <li><code>x86_64-pc-windows-msvc</code> — Windows MSVC</li>
+      </ul>
+
+      <h2>Verify installation</h2>
+      <pre><code>enprot --version
+enprot 0.5.10</code></pre>
+
+      <h2>Shell completions</h2>
+      <pre><code># Bash
+enprot completions bash > /etc/bash_completion.d/enprot
+
+# Fish
+enprot completions fish > ~/.config/fish/completions/enprot.fish
+
+# Zsh
+enprot completions zsh > /usr/local/share/zsh/site-functions/_enprot</code></pre>
+
+      <h2>Next steps</h2>
+      <ul>
+        <li><a href="/docs/quickstart/">Quick start guide</a> — encrypt your first document</li>
+        <li><a href="/syntax/">EPT syntax reference</a> — learn the directive vocabulary</li>
+        <li><a href="/docs/cli/">CLI reference</a> — every subcommand and flag</li>
+      </ul>
+    </div>
+  </div>
+</BaseLayout>

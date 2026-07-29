@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+---
+
+<BaseLayout title="Configuration — Engyon Docs" description="Config files, environment variables, policy enforcement, and FIPS mode.">
+  <div class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">DOCS / CONFIGURATION</p>
+    <h1 class="mt-2 mb-6">Configuration</h1>
+    <div class="ey-prose">
+      <h2>Config file</h2>
+      <p>enprot reads a TOML config file from <code>.enprot/config.toml</code> in the current directory or any parent:</p>
+      <pre><code># .enprot/config.toml
+[defaults]
+cipher = "aes-256-siv"
+pbkdf = "argon2id"
+
+[argon2id]
+t = 3           # iterations
+m = 65536       # memory (KiB)
+p = 1           # parallelism
+
+[cas]
+dir = ".cas"    # CAS directory relative to project root
+
+[separators]
+left = '// <('   # must be quoted — contains special chars
+right = ')>'
+
+[policy]
+type = "default" # default, nist, or fips</code></pre>
+
+      <h2>Crypto policies</h2>
+      <p>Policies gate every crypto operation. They check hash algorithms, PBKDF parameters, and cipher modes against an allowlist.</p>
+      <table>
+        <thead><tr><th>Policy</th><th>Hash</th><th>PBKDF</th><th>AEAD</th></tr></thead>
+        <tbody>
+          <tr><td><code>default</code></td><td>Any</td><td>Any</td><td>Any</td></tr>
+          <tr><td><code>nist</code></td><td>SHA-2, SHA-3</td><td>PBKDF2, Scrypt</td><td>AES-GCM, AES-SIV</td></tr>
+          <tr><td><code>fips</code></td><td>SHA-2, SHA-3</td><td>PBKDF2 only</td><td>AES-GCM only</td></tr>
+        </tbody>
+      </table>
+      <p>Force FIPS mode with <code>--fips</code> or the <code>ENPROT_FIPS=1</code> env var. On Linux, FIPS auto-engages from <code>/proc/sys/crypto/fips_enabled</code>.</p>
+
+      <h2>Environment variables</h2>
+      <table>
+        <thead><tr><th>Variable</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>ENPROT_CONFIG</code></td><td>Path to config file (overrides auto-discovery)</td></tr>
+          <tr><td><code>ENPROT_CAS_DIR</code></td><td>CAS directory</td></tr>
+          <tr><td><code>ENPROT_FIPS</code></td><td>Force FIPS mode (1/0)</td></tr>
+          <tr><td><code>RUST_BACKTRACE</code></td><td>Set to <code>full</code> for backtraces</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Config validation</h2>
+      <p>enprot validates the config at startup. Invalid values (unknown ciphers, too-weak PBKDF params, etc.) produce a clear error with the offending field and expected range.</p>
+    </div>
+  </div>
+</BaseLayout>

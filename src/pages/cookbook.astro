@@ -1,0 +1,84 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const recipes = [
+  { title: 'Classified document with multiple clearance levels', href: '#clearance', desc: 'Create a document with Top Secret, Secret, and Unclassified sections.', tag: 'Classification' },
+  { title: 'Signed provenance chain', href: '#provenance', desc: 'Build a chain of signed anchors tracking every modification.', tag: 'Provenance' },
+  { title: 'Team secrets in Git', href: '#team-secrets', desc: 'Manage team secrets in a Git repository with automatic encryption.', tag: 'Collaboration' },
+  { title: 'Multi-recipient encrypted distribution', href: '#multi-recipient', desc: 'Encrypt for multiple recipients using ML-KEM encapsulation.', tag: 'Encryption' },
+  { title: 'Redactable public report', href: '#redactable', desc: 'Publish a public version with sensitive sections muted.', tag: 'Redaction' },
+  { title: 'Immutable license block', href: '#immutable', desc: 'Lock a license with a hash so modifications are detected.', tag: 'Integrity' },
+]
+
+const c1 = '// Intelligence briefing\n// <( BEGIN top_secret )>\nSource Alpha reports troop movement along the northern border.\n// <( END top_secret )>\n\nPublic assessment: The situation remains stable.\n\n// <( BEGIN secret )>\nSource Bravo confirms supply line disruptions.\n// <( END secret )>'
+
+const c2 = 'enprot encrypt -w top_secret=ts_pass -w secret=s_pass briefing.txt'
+
+const c3 = 'enprot decrypt -w top_secret=ts_pass -w secret=s_pass briefing.txt'
+
+const c4 = '// Sign the initial version\nenprot encrypt --signer alice_priv.pem --anchor contract.txt\n\n// Alice makes changes, signs again\nenprot encrypt --signer alice_priv.pem --anchor contract.txt\n\n// Bob co-signs\nenprot encrypt --signer bob_priv.pem --anchor contract.txt\n\n// Verify the full chain\nenprot verify contract.txt\n# Anchor 1: signer=alice, parents=(none)\n# Anchor 2: signer=alice, parents=hash1\n# Anchor 3: signer=bob,   parents=hash2'
+
+const c5 = '# .gitattributes\n.env*        filter=enprot diff=enprot merge=enprot\n**/secrets.* filter=enprot diff=enprot merge=enprot\n\n# .git/config\n[filter "enprot"]\n    clean = enprot encrypt-store -w team\n    smudge = enprot fetch -w team\n\n# Team members clone and get plaintext automatically\ngit clone repo\n\n# Commit changes -- Git stores encrypted version\ngit add .env && git commit -m "Update DB URL"'
+
+const c6 = '# Generate ML-KEM keypairs for each recipient\nenprot keygen --alg ml-kem-65 --output alice_mlkem.pem\nenprot keygen --alg ml-kem-65 --output bob_mlkem.pem\n\n# Encrypt for both recipients\nenprot encrypt \\\n  -w shared \\\n  --recipient alice_mlkem_pub.pem \\\n  --recipient bob_mlkem_pub.pem \\\n  document.txt'
+
+const c7 = '// Original report\n// <( IMMUTABLE methodology sha3-256=a1b2c3... )>\nStandard methodology: interviews, document analysis.\n// <( MUTABLE methodology )>\n\n// <( BEGIN classified_findings )>\nThe investigation found evidence of...\n// <( END classified_findings )>\n\nConclusion: The project is proceeding as planned.'
+
+const c8 = '# Mute the classified findings (replace with hash pointer)\nenprot store -w classified_findings=.pass report.txt'
+
+const c9 = '// <( STORED classified_findings ct sha3-256=d4e5f6... )>\n\nConclusion: The project is proceeding as planned.'
+
+const c10 = '// <( IMMUTABLE license sha3-256=abc123... )>\nCopyright (c) 2026 Ribose Inc. All rights reserved.\nRedistribution and use in source and binary forms...\n// <( MUTABLE license )>'
+
+const c11 = '# Verify on every CI run\nenprot verify --strict source.rs\n# IMMUTABLE license: hash matches'
+---
+
+<BaseLayout title="Cookbook — Engyon" description="Real-world recipes for Engyon Protected Text.">
+  <section class="mx-auto max-w-5xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">COOKBOOK</p>
+    <h1 class="mt-2 mb-4">Recipes.</h1>
+    <p class="mb-12 max-w-2xl text-xl text-[var(--ey-c-text-2)]">
+      Practical, copy-paste-ready patterns for common Engyon use cases.
+    </p>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      {recipes.map((r) => (
+        <a href={r.href} class="ey-card group">
+          <span class="mb-2 inline-block rounded-full bg-[var(--ey-c-bg-soft)] px-2.5 py-0.5 font-[var(--font-mono)] text-xs text-[var(--ey-c-accent)]">{r.tag}</span>
+          <h3 class="mb-1 text-lg group-hover:text-[var(--ey-c-accent)]">{r.title}</h3>
+          <p class="text-sm text-[var(--ey-c-text-2)]">{r.desc}</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="ey-prose mt-16 max-w-3xl">
+      <h2 id="clearance">Classified document with multiple clearance levels</h2>
+      <pre><code>{c1}</code></pre>
+      <p>Distribute the unclassified version:</p>
+      <pre><code>{c2}</code></pre>
+      <p>Reclassify after edits:</p>
+      <pre><code>{c3}</code></pre>
+
+      <h2 id="provenance">Signed provenance chain</h2>
+      <pre><code>{c4}</code></pre>
+
+      <h2 id="team-secrets">Team secrets in Git</h2>
+      <pre><code>{c5}</code></pre>
+
+      <h2 id="multi-recipient">Multi-recipient encrypted distribution</h2>
+      <pre><code>{c6}</code></pre>
+      <p>Each recipient gets the same AES key, encapsulated with their own ML-KEM public key.</p>
+
+      <h2 id="redactable">Redactable public report</h2>
+      <pre><code>{c7}</code></pre>
+      <pre><code>{c8}</code></pre>
+      <p>Result:</p>
+      <pre><code>{c9}</code></pre>
+
+      <h2 id="immutable">Immutable license block</h2>
+      <pre><code>{c10}</code></pre>
+      <pre><code>{c11}</code></pre>
+      <p>Any modification breaks the hash — <code>verify</code> catches it immediately.</p>
+    </div>
+  </section>
+</BaseLayout>

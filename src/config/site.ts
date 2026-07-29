@@ -26,6 +26,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Syntax', href: '/syntax/' },
   { label: 'Docs', href: '/docs/' },
+  { label: 'Cookbook', href: '/cookbook/' },
   { label: 'Spec', href: '/spec/' },
   { label: 'About', href: '/about/' },
 ]
