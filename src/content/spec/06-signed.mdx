@@ -1,0 +1,73 @@
+---
+title: "Signed Blocks"
+order: 6
+section: "RSD 12001"
+---
+
+## Signed (Integrity-Protected) Blocks
+
+Blocks that require integrity protection use signature anchors. enprot
+supports Ed25519, ECDSA P-384, RSA 3072, ML-DSA-65 (post-quantum),
+and OpenPGP via librnp.
+
+### Signature format
+
+```
+// <( CHAIN signer:abc123def456 sig:base64... parents:hash1,hash2 )>
+```
+
+The `CHAIN` directive creates an anchor in the provenance ledger. It
+records:
+- **Signer** — the public key fingerprint
+- **Signature** — the raw signature bytes (or CAS hash reference)
+- **Parents** — hashes of previous anchors (forming a DAG)
+- **Timestamp** — when the anchor was created
+
+### Signing a section
+
+To sign content, use the `--signer` and `--anchor` flags:
+
+```bash
+enprot encrypt --signer priv.pem --anchor document.txt
+```
+
+This creates a CHAIN anchor that covers the document's ciphertext
+representation. The signature is valid for both classified and
+unclassified versions.
+
+### Detached signatures
+
+A signature can reference a muted block, allowing a detached signature:
+
+```
+// <( CHAIN signer:carol sig:sha3-256=C1A2D3E33CC6928BE5CD... )>
+// <( MUTED sha3-256=A206AD1D11C61BE8B5423DCBE... )>
+```
+
+For purposes of computing the signature hash, all MUTABLE and
+ENCRYPTED blocks are replaced by their hashed content representation.
+This allows the same signature to be valid for both classified and
+unclassified versions of the document.
+
+### Multi-signer chains
+
+Multiple parties can sign the same document, building a chain of
+anchors:
+
+```bash
+# Alice signs
+enprot encrypt --signer alice_priv.pem --anchor doc.txt
+
+# Bob co-signs (links to Alice's anchor)
+enprot encrypt --signer bob_priv.pem --anchor doc.txt
+```
+
+The `enprot verify-chain` command walks the full DAG, verifying each
+signature and checking parent links.
+
+### Threshold signing
+
+For future implementations, threshold signing (k-of-n) via the
+[Confium](https://github.com/confium/confium) protocol will enable
+multi-party signatures where no single party holds the full private
+key. Supported schemes: FROST Ed25519, FROST ML-DSA-65, CMP20, BLS.

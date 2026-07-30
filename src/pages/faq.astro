@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { SITE } from '../config/site'
+
+const faqs = [
+  { q: 'What is Engyon Protected Text?', a: 'EPT is a markup syntax that embeds cryptographic confidentiality, integrity, and provenance directly into text files. It works in any language with a comment syntax — C, Rust, Python, Markdown, LaTeX, and more. You encrypt, sign, and store segments of a document without changing how it renders.' },
+  { q: 'What is enprot?', a: 'enprot is the reference CLI implementation of EPT. It parses EPT-annotated files and applies four idempotent transformations: encrypt, decrypt, store (to CAS), and fetch (from CAS). It also supports signing, verification, merging, and conflict resolution.' },
+  { q: 'How is this different from git-crypt or SOPS?', a: 'git-crypt encrypts entire files. SOPS encrypts specific YAML/JSON keys. Engyon encrypts arbitrary text segments inside any file format — the protection lives inside the document, not in an external wrapper. Engyon also adds signatures, CAS, provenance chains, and merge-friendly segment semantics that git-crypt and SOPS don\'t offer.' },
+  { q: 'Does it work with Git?', a: 'Yes. EPT segments are independent and commute at the block level. Two branches that modify different WORDs merge without conflict. The enprot merge driver resolves conflicts at the WORD/segment level, not the line level. With deterministic AEAD, identical secrets produce identical ciphertext — no spurious merge conflicts.' },
+  { q: 'What cryptographic algorithms are supported?', a: 'AEAD: AES-256-SIV (default), AES-256-GCM, AES-256-GCM-SIV. Signatures: Ed25519 (default), ECDSA P-384, RSA 3072, ML-DSA-65 (post-quantum), OpenPGP via librnp. KDF: Argon2id (default), Scrypt, PBKDF2. Hashing: SHA-3-256/512. All via Botan 3.' },
+  { q: 'What are deterministic AEAD variants?', a: 'The -det suffix (aes-256-gcm-det) means the nonce is derived from the plaintext via HKDF+HMAC. Same plaintext always produces the same ciphertext. This enables CAS deduplication on encrypted segments — identical secrets across files share the same CAS blob. It also means encrypt(encrypt(x)) = encrypt(x) — idempotent.' },
+  { q: 'What is content-addressed storage (CAS)?', a: 'CAS stores data by its hash. Instead of keeping large ciphertext inline in the document, enprot stores it in a CAS directory (default: .cas/) and replaces it with a STORED pointer containing the hash. The document stays compact; blobs are fetched on demand.' },
+  { q: 'Can I use it for classified government documents?', a: 'Yes. EPT was designed for multi-level classification. A document can contain Top Secret, Secret, and Unclassified sections. The unclassified version replaces classified blocks with opaque ciphertext references. The same file serves all audiences — recipients without the key see only ciphertext.' },
+  { q: 'What platforms does enprot support?', a: 'Linux (x86_64 and ARM64 via musl static binaries), macOS (Intel and Apple Silicon), and Windows (MSVC). Prebuilt binaries are available from GitHub Releases. Build from source with cargo install enprot (requires Botan 3 and librnp).' },
+  { q: 'Is it free and open source?', a: 'Yes. enprot is open source under the BSD-2-Clause license, maintained by Ribose Group Inc. The EPT syntax is formally specified in Ribose Standard RSD 12001.' },
+  { q: 'What is the relationship to Confium?', a: 'Confium is Ribose\'s threshold cryptography project. enprot\'s SignerProvider trait includes an AsyncSignerProvider for async/threshold signing. Once Confium\'s daemon CLI ships, enprot will support k-of-n threshold signatures (FROST, CMP20) out of the box.' },
+  { q: 'How do I get started?', a: 'Install enprot via cargo install enprot, then run enprot encrypt -w SECRET file.txt to encrypt a segment. See the Quick Start guide for a complete walkthrough.' },
+]
+---
+
+<BaseLayout title="FAQ — Engyon" description="Common questions about Engyon Protected Text and enprot.">
+  <section class="mx-auto max-w-3xl px-6 pb-20 pt-32">
+    <p class="ey-eyebrow ey-animate-rise">QUESTIONS &amp; ANSWERS</p>
+    <h1 class="ey-animate-rise ey-delay-1 mt-3">Frequently asked.</h1>
+    <p class="ey-animate-rise ey-delay-2 mt-4 text-lg leading-relaxed text-[var(--ey-c-text-2)]">
+      Everything you need to know about Engyon Protected Text
+      and the enprot CLI.
+    </p>
+
+    <div class="ey-animate-rise ey-delay-3 mt-12 divide-y divide-[var(--ey-c-divider)]">
+      {faqs.map((faq) => (
+        <details class="group py-6">
+          <summary class="flex cursor-pointer list-none items-start justify-between gap-4">
+            <h2 class="font-[var(--font-display)] text-xl font-medium text-[var(--ey-c-text-1)] transition-colors group-hover:text-[var(--ey-c-accent)]">
+              {faq.q}
+            </h2>
+            <span class="mt-1 flex-shrink-0 text-[var(--ey-c-text-3)] transition-transform duration-300 group-open:rotate-45">
+              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </span>
+          </summary>
+          <div class="mt-4 max-w-prose leading-relaxed text-[var(--ey-c-text-2)]">
+            {faq.a}
+          </div>
+        </details>
+      ))}
+    </div>
+
+    <div class="mt-16 rounded-[var(--radius-2xl)] border border-[var(--ey-c-divider)] p-8 text-center" style="background: var(--ey-c-bg-soft);">
+      <p class="font-[var(--font-display)] text-xl font-medium text-[var(--ey-c-text-1)]">
+        Still have questions?
+      </p>
+      <p class="mt-2 text-[var(--ey-c-text-2)]">
+        Open an issue on GitHub or read the full documentation.
+      </p>
+      <div class="mt-6 flex justify-center gap-4">
+        <a href={`${SITE.github}/issues`} class="ey-btn ey-btn-primary">Ask on GitHub</a>
+        <a href="/docs/" class="ey-btn ey-btn-ghost">Read the docs</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,58 @@
+---
+title: "Immutable Blocks and CAS"
+order: 4
+section: "RSD 12001"
+---
+
+## Immutable Blocks and Content-Addressed Storage
+
+EPT supports Content Addressed Storage (CAS) to abbreviate documents for
+editing and transmission. CAS allows non-changing parts to be referenced
+by their contents — the reference alone fully specifies what is being
+referenced.
+
+### Immutable blocks
+
+A helper notation provides integrity protection against accidental
+modification (not cryptographic confidentiality):
+
+```
+// <( IMMUTABLE Approved-May sha3-256=DC910F5E499F... )>
+(c) 2026 Ribose Inc. All trade name used in this document...
+// <( MUTABLE Approved-May )>
+```
+
+The `enprot verify` command checks all IMMUTABLE hashes. Any modification
+to the block content is detected immediately.
+
+### Muted blocks
+
+When the content is not needed for the current view, it can be muted —
+replaced by a hash pointer:
+
+```
+// <( MUTED Approved-May sha3-256=DC910F5E499F... )>
+```
+
+### Content-addressed storage
+
+Often, blobs are stored in local object storage — a directory with files
+whose names match the hexadecimal hash of their contents. Such objects
+can also be shared via cloud services or peer-to-peer methods.
+
+The `STORED` directive references a blob by its content hash:
+
+```
+// <( STORED large_data ct sha3-256=DC910F5E499F... )>
+```
+
+The `ct` keyword indicates the stored blob is ciphertext. enprot manages
+the CAS directory automatically — `enprot store` writes blobs,
+`enprot fetch` retrieves them.
+
+### Deterministic encryption + CAS
+
+When using deterministic AEAD variants (`aes-256-gcm-det`,
+`aes-256-gcm-siv-det`), the same plaintext always produces the same
+ciphertext. This enables CAS deduplication on encrypted segments —
+identical secrets across files share the same CAS blob.

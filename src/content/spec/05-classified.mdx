@@ -1,0 +1,62 @@
+---
+title: "Classified Blocks"
+order: 5
+section: "RSD 12001"
+---
+
+## Classified Blocks
+
+A block of text can be marked for confidentiality protection by enclosing
+it between `BEGIN`/`END` statements with a WORD name. The WORD maps to a
+shared symmetric key.
+
+### Plaintext form
+
+```
+// <( BEGIN database_url )>
+postgres://user:pass@db.internal:5432/prod
+// <( END database_url )>
+```
+
+### Encrypted form
+
+After running `enprot encrypt`, the plaintext is replaced with ciphertext:
+
+```
+// <( ENCRYPTED database_url pbkdf:$argon2id$v=19$m=65536,t=3,p=1$salt$hash cipher:aes-256-siv )>
+// <( DATA SGVsbG8gV29ybGQhIFRoaXMgaXMgZW5jcnlwdGVkIGRhdGEu )>
+// <( END database_url )>
+```
+
+The `pbkdf:` and `cipher:` extfields are self-describing metadata —
+the encrypted block carries its own key-derivation parameters and cipher
+algorithm, so no external configuration is needed to decrypt.
+
+### CAS-referenced ciphertext
+
+Alternatively, the ciphertext can be stored in CAS and referenced by hash:
+
+```
+// <( ENCRYPTED database_url pbkdf:... cipher:aes-256-siv sha3-256=DC910F5E499F... )>
+// <( STORED database_url ct sha3-256=DC910F5E499F... )>
+```
+
+### Multi-level classification
+
+Blocks can be nested for multi-level access control. A document may
+contain Top Secret, Secret, and Unclassified sections:
+
+```
+// <( BEGIN top_secret )>
+  Source Alpha reports troop movement.
+// <( END top_secret )>
+
+Public assessment: The situation remains stable.
+
+// <( BEGIN secret )>
+  Source Bravo confirms supply line disruptions.
+// <( END secret )>
+```
+
+After encryption, the unclassified version replaces classified blocks
+with opaque references. Parties without the key see only the ciphertext.

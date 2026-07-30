@@ -1,0 +1,91 @@
+---
+title: "EPT Syntax"
+order: 3
+section: "RSD 12001"
+---
+
+## EPT Statements
+
+An EPT statement is enclosed by a left separator `LEFT_SEP` and right
+separator `RIGHT_SEP`:
+
+```
+  <( STATEMENT )>
+```
+
+The annotation uses the comment feature of the host language. Common
+configurations:
+
+| Format | `LEFT_SEP` | `RIGHT_SEP` |
+|--------|-----------|------------|
+| Raw text | `\n<(` | `)>` |
+| AsciiDoc, C, C++, Rust, Go | `\n// <(` | `)>` |
+| Shell, Python, YAML, TOML | `\n# <(` | `)>` |
+| Markdown, XML, HTML | `\n<!-- <(` | `)> -->` |
+| LaTeX, TeX | `\n% <(` | `)>` |
+
+Separators are configurable via CLI flags (`-l`/`-r`) or the
+configuration file. The default is `// <(` … `)>`.
+
+### Block structure
+
+Statements define blocks of text (a confidential or signed part). Blocks
+can nest for multi-level access control:
+
+```
+// <( BEGIN top_secret )>
+  // <( BEGIN signed_section )>
+  This content is both classified and signed.
+  // <( END signed_section )>
+// <( END top_secret )>
+```
+
+### Directive vocabulary
+
+The canonical vocabulary (as implemented by enprot):
+
+| Directive | Purpose |
+|-----------|---------|
+| `BEGIN word` | Opens a named segment |
+| `END word` | Closes a named segment |
+| `ENCRYPTED word extfields` | Encrypted segment (contains DATA or STORED) |
+| `DATA base64` | Base64 ciphertext line (48 raw bytes per line) |
+| `STORED word ct hash` | Content-addressed storage pointer |
+| `IMMUTABLE name hashalg=hash` | Opens an integrity-protected block |
+| `MUTABLE name` | Closes an IMMUTABLE block |
+| `MUTED name hashalg=hash` | Sanitized IMMUTABLE (content replaced by hash) |
+| `CHAIN extfields` | Chain anchor (provenance ledger entry) |
+| `CONFLICT word` | Merge conflict marker |
+| `KEY name hashalg=hash` | Defines a key binding scope |
+| `UNKEY name` | Closes a KEY scope |
+| `CERT name hashalg=hash` | Defines a certificate binding scope |
+| `UNCERT name` | Closes a CERT scope |
+
+### RSD spec vocabulary aliases
+
+The original RSD 12001 vocabulary is accepted as input-only aliases.
+The writer always emits the canonical form:
+
+| RSD term | enprot canonical |
+|----------|-----------------|
+| `CLASSIFY` | `BEGIN` |
+| `UNCLASSIFY` | `END` |
+| `CLASSIFIED` | `ENCRYPTED` |
+| `SIGNED` | `BEGIN` (in signed scope) |
+| `SIGNATURE` | `CHAIN` (anchor) |
+
+### ExtField wire format
+
+ExtFields are metadata key:value pairs that appear inside directives.
+They carry self-describing parameters so encrypted blocks are
+self-contained:
+
+| Key | Example value |
+|-----|--------------|
+| `pbkdf` | `$argon2id$v=19$m=65536,t=3,p=1$c2FsdA$...` |
+| `cipher` | `aes-256-gcm-siv` |
+| `recipient` | `fingerprint:ml-kem-ciphertext-base64` |
+| `signer` | `ed25519:abc123def456...` |
+| `sig` | `base64-signature` |
+| `parents` | `hash1,hash2` |
+| `ts` | `1722259200` |

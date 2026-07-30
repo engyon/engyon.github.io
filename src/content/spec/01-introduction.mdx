@@ -1,0 +1,41 @@
+---
+title: "Introduction"
+order: 1
+section: "RSD 12001"
+---
+
+## Introduction
+
+Engyon Protected Text (EPT) is a human-editable annotation method that
+embeds cryptographic confidentiality, integrity, and provenance features
+into text-based documents. It allows parties with different access
+parameters — clearance levels, key sets, roles — to collaboratively work
+on the same file.
+
+### Design goals
+
+- **Static file result** — a standalone document, transmissible via email
+  or version control, carrying its own protection.
+- **Content and metadata protection** — confidentiality, integrity, and
+  authenticity for both content and metadata.
+- **Partial protection** — a document may contain both public and
+  classified sections at different clearance levels. BasicDoc's
+  hierarchical model supports this natively.
+- **Information classification and labelling** — sections are tagged
+  with their classification WORD.
+- **Secure change sets** — encrypted sharing, patching, and
+  collaborative editing across trust boundaries.
+- **Text-based workflow** — the format is editable in any text editor.
+  No proprietary tooling required to view the structure.
+
+### Relationship to BasicDoc and Metanorma
+
+The Engyon Secure Document Model builds on **BasicDoc** — Ribose's
+hierarchical data model for textual documents that supports localization
+and change sets. BasicDoc is the basis for **Metanorma**, the document
+model used by ISO, CalConnect, and the Cloud Security Alliance for
+standards authoring.
+
+EPT extends BasicDoc by adding cryptographic annotations inside the
+document's comment syntax. This means the protection travels with the
+document — it is not applied by an external system.

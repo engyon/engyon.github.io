@@ -1,0 +1,62 @@
+---
+title: "Introducing Engyon Protected Text"
+description: "A new approach to document confidentiality — cryptographic protection that lives inside the text itself."
+date: 2026-07-30
+author: "Ribose"
+---
+
+import { SITE } from '../../config/site'
+
+Engyon Protected Text (EPT) is a markup syntax that embeds cryptographic
+confidentiality, integrity, and provenance directly into text-based
+documents. It works in any file format — C source, Markdown, YAML,
+AsciiDoc, LaTeX — without changing how the document renders.
+
+## Why EPT?
+
+Most security tools sit *around* documents — encrypted volumes, access
+control lists, DRM wrappers. EPT takes a different approach: protection
+lives *inside* the document itself, as human-readable annotations in the
+host language's comment syntax.
+
+This means:
+
+- A single file can contain both public and classified sections
+- An unclassified version replaces classified blocks with opaque ciphertext
+- The same file can be reclassified, restoring the original content
+- Signatures remain valid across classification transitions
+
+## How it works
+
+EPT directives appear between configurable separators, defaulting to
+`// <(` and `)>`:
+
+```
+// <( BEGIN database_url )>
+postgres://user:pass@db.internal:5432/prod
+// <( END database_url )>
+```
+
+Run `enprot encrypt` and the plaintext becomes ciphertext:
+
+```
+// <( ENCRYPTED database_url pbkdf:$argon2id$... cipher:aes-256-siv )>
+// <( DATA SGVsbG8gV29ybGQhIFRoaXMgaXMgZW5jcnlwdGVkIGRhdGEu )>
+// <( END database_url )>
+```
+
+The `pbkdf:` and `cipher:` extfields are self-describing — the encrypted
+block carries its own key-derivation parameters and cipher algorithm.
+
+## Get started
+
+```bash
+cargo install enprot
+enprot encrypt -w SECRET config.txt
+```
+
+Prebuilt binaries are available from
+[GitHub Releases](https://github.com/engyon/enprot/releases) for Linux,
+macOS, and Windows.
+
+Read the [Quick Start](/docs/quickstart/) guide for a complete walkthrough.

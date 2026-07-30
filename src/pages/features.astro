@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const features = [
+  { title: 'Inline AEAD encryption', glyph: 'aes', description: 'Encrypt individual sections of any text file with AES-256-SIV, AES-256-GCM, or AES-256-GCM-SIV. Deterministic variants derive nonces from plaintext for CAS dedup.' },
+  { title: 'Content-addressed storage', glyph: 'cas', description: 'Large or sensitive blocks are stored by SHA-3-256 hash. Documents stay compact — blobs are fetched on demand from local, S3, or IPFS backends.' },
+  { title: 'Digital signatures', glyph: 'sig', description: 'Sign sections with Ed25519, ECDSA P-384, RSA, ML-DSA-65 (post-quantum), or OpenPGP via librnp. Signatures survive classification transitions.' },
+  { title: 'Immutable integrity', glyph: 'imm', description: 'Lock content with hash-based protection. Any tampering is detected on verify. Mute blocks to replace content with an opaque hash pointer.' },
+  { title: 'Merge-friendly segments', glyph: 'mrg', description: 'EPT segments are independent and commute at the block level. Git merges, rebases, and cherry-picks work without conflicts.' },
+  { title: 'Host-language agnostic', glyph: 'any', description: 'EPT directives live in comments. Works in C, Rust, Python, shell, YAML, Markdown, AsciiDoc, LaTeX, HTML, XML. Zero rendering impact.' },
+  { title: 'Multi-recipient encryption', glyph: 'kem', description: 'Encrypt for multiple recipients using ML-KEM (FIPS 203) encapsulation. Each recipient gets their own ciphertext; the document carries all of them.' },
+  { title: 'Provenance chain anchors', glyph: 'dag', description: 'Build a signed chain of anchors — each carrying parents, timestamps, and mutation types. Verify the full provenance history of any document.' },
+  { title: 'Deterministic mode', glyph: 'det', description: 'Same plaintext always produces identical ciphertext. Enables CAS deduplication, idempotent transforms, and stable Git diffs on encrypted files.' },
+]
+
+const glyphs: Record<string, string> = {
+  aes: 'AES', cas: 'CAS', sig: 'SIG', imm: 'IMM',
+  mrg: 'MRG', any: '*', kem: 'KEM', dag: 'DAG', det: 'DET',
+}
+---
+
+<BaseLayout title="Features — Engyon" description="Nine capabilities for cryptographic text protection: encryption, signatures, CAS, provenance, and more.">
+  <section class="mx-auto max-w-7xl px-6 pb-20 pt-32">
+    <div class="max-w-2xl">
+      <p class="ey-eyebrow ey-animate-rise">CAPABILITIES</p>
+      <h1 class="ey-animate-rise ey-delay-1 mt-3">
+        Protection that lives<br /><span class="ey-text-gradient italic">inside the text.</span>
+      </h1>
+      <p class="ey-animate-rise ey-delay-2 mt-4 text-lg leading-relaxed text-[var(--ey-c-text-2)]">
+        Nine capabilities covering confidentiality, integrity, provenance,
+        and collaboration — all embedded in the document itself.
+      </p>
+    </div>
+
+    <div class="ey-animate-rise ey-delay-3 mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => (
+        <article class="ey-card group relative overflow-hidden p-8">
+          <span class="pointer-events-none absolute -right-2 -top-6 font-[var(--font-display)] font-black leading-none text-[var(--ey-c-accent)] opacity-10 transition-transform duration-500 group-hover:scale-110" style="font-size: 5rem;" aria-hidden="true">
+            {glyphs[f.glyph]}
+          </span>
+          <h2 class="relative mb-3 font-[var(--font-display)] text-xl font-medium">{f.title}</h2>
+          <p class="relative text-[var(--ey-c-text-2)]">{f.description}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

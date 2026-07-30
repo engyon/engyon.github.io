@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { getCollection } from 'astro:content'
+
+const posts = (await getCollection('blog')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+---
+
+<BaseLayout title="Blog — Engyon" description="News, announcements, and deep dives on Engyon Protected Text.">
+  <section class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">BLOG</p>
+    <h1 class="mt-2 mb-12">Updates &amp; deep dives.</h1>
+
+    <div class="space-y-8">
+      {posts.map((post) => (
+        <a href={`/blog/${post.id}/`} class="block rounded-2xl border border-[var(--ey-c-card-border)] p-6 transition-all hover:border-[var(--ey-c-accent)] hover:shadow-lg">
+          <p class="font-[var(--font-mono)] text-xs text-[var(--ey-c-text-3)]">
+            {post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+          </p>
+          <h2 class="mt-1 font-[var(--font-display)] text-2xl font-semibold">{post.data.title}</h2>
+          <p class="mt-2 text-[var(--ey-c-text-2)]">{post.data.description}</p>
+          <span class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-[var(--ey-c-accent)]">
+            Read more
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

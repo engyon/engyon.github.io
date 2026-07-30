@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { getCollection, render } from 'astro:content'
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog')
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }))
+}
+
+const { post } = Astro.props
+const { Content } = await render(post)
+---
+
+<BaseLayout title={`${post.data.title} — Engyon Blog`} description={post.data.description}>
+  <article class="mx-auto max-w-3xl px-6 pt-32 pb-20">
+    <p class="font-[var(--font-mono)] text-xs text-[var(--ey-c-text-3)]">
+      {post.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })} · {post.data.author}
+    </p>
+    <h1 class="mt-2 mb-8">{post.data.title}</h1>
+    <div class="ey-prose">
+      <Content />
+    </div>
+    <div class="mt-12 border-t border-[var(--ey-c-divider)] pt-6">
+      <a href="/blog/" class="text-sm font-medium text-[var(--ey-c-accent)]">&larr; Back to blog</a>
+    </div>
+  </article>
+</BaseLayout>

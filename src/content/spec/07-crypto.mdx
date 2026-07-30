@@ -1,0 +1,100 @@
+---
+title: "Cryptographic Realization"
+order: 7
+section: "RSD 12001"
+---
+
+## Cryptographic Realization
+
+Engyon adopts a flexible approach to cryptographic algorithms, emphasizing
+international and national standards. The baseline cipher suite corresponds
+to the CNSA (Commercial National Security Algorithm) suite requirements
+for TOP SECRET classification.
+
+### Symmetric Authenticated Encryption
+
+Nonce-reuse/misuse resistant AEAD mechanisms are preferred. The supported
+ciphers:
+
+| Algorithm | Standard | Backend | Notes |
+|-----------|----------|---------|-------|
+| AES-256-SIV | RFC 5297 | Botan 3 | Default. Nonce-misuse resistant. 16-byte expansion. |
+| AES-256-GCM | NIST SP 800-38D | Botan 3 | High-performance. Hardware-accelerated. |
+| AES-256-GCM-SIV | RFC 8452 | RustCrypto | Botan doesn't implement this. |
+| AES-256-GCM-DET | — | Botan 3 | Deterministic nonce from plaintext via HKDF+HMAC. |
+| AES-256-GCM-SIV-DET | — | RustCrypto | Deterministic + misuse resistant. |
+
+**Deterministic variants** derive the nonce from the plaintext:
+
+```
+enc_key = HKDF-SHA256(master_key, "enprot-enc", 32)
+iv_key  = HKDF-SHA256(master_key, "enprot-iv", 32)
+iv      = HMAC-SHA256(iv_key, plaintext)[..12]
+```
+
+Same `(password, plaintext)` → same ciphertext → CAS deduplication works
+on encrypted segments.
+
+**Associated data**: The SIV mode allows associated authenticated data
+(AAD) to establish context — restricting how confidential sections can
+be moved between documents. This is reserved for future specification.
+
+### Key Derivation Functions
+
+| Algorithm | Standard | Notes |
+|-----------|----------|-------|
+| Argon2id | RFC 9106 | Default. Memory-hard. Recommended for passphrase-derived keys. |
+| Scrypt | RFC 7914 | Alternative memory-hard KDF. |
+| PBKDF2-HMAC-SHA-512 | NIST SP 800-132 | NIST-compatible fallback. |
+
+The PHC-string format (`$argon2id$v=19$m=65536,t=3,p=1$salt$hash`) is
+used as the wire format for KDF parameters. This makes encrypted blocks
+self-describing — no external configuration needed to decrypt.
+
+### Signatures
+
+| Algorithm | Standard | Notes |
+|-----------|----------|-------|
+| Ed25519 | RFC 8032 | Default. Fast, compact (64-byte sig), deterministic. |
+| ECDSA P-384 | FIPS 186-5 | CNSA suite compliant. Deterministic (RFC 6979). |
+| RSA 3072 | PKCS#1 v1.5 | Legacy compatibility. |
+| ML-DSA-65 | FIPS 204 | Post-quantum. NIST standardization. |
+
+Deterministic signatures (RFC 6979 for ECDSA) ensure that matching
+signatures are always generated if the text is unmodified. This is
+important for signature stability across re-encryption cycles.
+
+### Hash Functions
+
+| Algorithm | Standard | Usage |
+|-----------|----------|-------|
+| SHA-3-256 | FIPS 202 | Default for CAS and integrity hashes. |
+| SHA-3-512 | FIPS 202 | For signature hashes. |
+| SHA-256 | FIPS 180-4 | FIPS mode. |
+
+### Multi-Recipient Encryption (ML-KEM)
+
+For public-key encryption, ML-KEM (FIPS 203, formerly Kyber) is used:
+
+1. The sender generates a random AES-256 key.
+2. For each recipient, the AES key is encapsulated with the recipient's
+   ML-KEM public key, producing a unique ciphertext.
+3. The document carries all recipient ciphertexts in extfields.
+4. Each recipient decapsulates with their private key to recover the AES key.
+
+This enables one document to be distributed to multiple recipients
+without sharing a passphrase.
+
+### Key Management
+
+Engyon supports a wide spectrum of key management:
+
+- **Passphrase-derived** — PBKDF2, Argon2, Scrypt
+- **Local key files** — PEM-encoded private keys
+- **Hardware** — SmartCards, HSMs, TPMs (future)
+- **Online identity** — SAML, OAuth (future)
+- **Timed declassification** — Trusted third-party notary
+- **Threshold** — k-of-n group control via Confium (FROST, CMP20)
+
+Within the EPT syntax, key scopes are defined with `KEY`/`UNKEY` and
+certificate scopes with `CERT`/`UNCERT`.
