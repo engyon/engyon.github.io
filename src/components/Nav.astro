@@ -46,10 +46,3 @@ import Logo from './Logo.astro'
     </div>
   </nav>
 </header>
-
-<script is:inline>
-  document.getElementById('theme-toggle')?.addEventListener('click', () => {
-    const isDark = document.documentElement.classList.toggle('dark')
-    localStorage.setItem('ey-theme', isDark ? 'dark' : 'light')
-  })
-</script>
