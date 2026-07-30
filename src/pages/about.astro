@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
+import Logo from '../components/Logo.astro'
 import { SITE } from '../config/site'
 
 const colors = [
@@ -41,13 +42,11 @@ const ecosystem = [
   title="About — Engyon"
   description="Engyon is the Engyon Protected Text (EPT) system: cryptographic confidentiality, integrity, and provenance for collaborative text documents."
 >
+  <!-- Hero -->
   <section class="relative overflow-hidden pt-32 pb-16">
     <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
-      <span
-        class="absolute -right-10 top-10 font-[var(--font-display)] leading-none text-[var(--ey-c-accent)] opacity-[0.04]"
-        style="font-size: clamp(16rem, 35vw, 32rem);"
-      >
-        EPT
+      <span class="absolute -right-10 top-10 font-[var(--font-display)] leading-none text-[var(--ey-c-accent)] opacity-[0.04]" style="font-size: clamp(16rem, 35vw, 32rem);">
+        ἐγγύη
       </span>
     </div>
 
@@ -63,6 +62,123 @@ const ecosystem = [
     </div>
   </section>
 
+  <!-- The Name: Greek etymology -->
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">THE NAME</p>
+    <h2 class="mb-8">ἐγγύη — <span class="ey-text-gradient italic">a pledge.</span></h2>
+
+    <div class="grid gap-12 lg:grid-cols-[1fr_auto] lg:items-start">
+      <div class="ey-prose">
+        <p>
+          <strong>Engyon</strong> comes from the Ancient Greek word
+          <strong lang="grc">ἐγγύη</strong> (<em>engýē</em>) — meaning
+          <em>a pledge, surety, security, guarantee.</em> In classical
+          Athenian law, <em>engýē</em> was the legal concept of standing
+          surety for another: a binding commitment that a promise would
+          be kept, backed by something tangible.
+        </p>
+        <p>
+          The word itself is built from
+          <strong lang="grc">ἐν</strong> (<em>en</em>, "in, within") and
+          the root of <strong lang="grc">γύῖον</strong> (<em>gýion</em>,
+          "limb") — literally, <em>to hold in hand</em>, <em>to have in
+          one's grasp</em>. A pledge is something you hold; something that
+          binds.
+        </p>
+        <p>
+          This is exactly what Engyon does for documents: it embeds a
+          <em>pledge</em> — a cryptographic guarantee — directly inside
+          the text. The security is not applied from outside; it lives
+          <em>within</em> the document itself, inseparable from the words
+          it protects.
+        </p>
+
+        <h3>Pronunciation</h3>
+        <p>
+          The original Greek uses a
+          <a href="https://en.wikipedia.org/wiki/Close_front_rounded_vowel">close front rounded vowel</a>
+          [y] — a sound that doesn't exist in English. In practice,
+          Engyon is pronounced two ways:
+        </p>
+        <table>
+          <thead>
+            <tr><th>Pronunciation</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>EN-gee-on</strong> <span class="font-[var(--font-mono)] text-sm text-[var(--ey-c-text-3)]">/ˈɛn.ɡi.ɒn/</span></td>
+              <td>Hard <em>g</em>, as in "go." Closer to the Greek original. <strong>Recommended.</strong></td>
+            </tr>
+            <tr>
+              <td><strong>EN-jee-on</strong> <span class="font-[var(--font-mono)] text-sm text-[var(--ey-c-text-3)]">/ˈɛn.dʒi.ɒn/</span></td>
+              <td>Soft <em>g</em>, as in "gem." The anglicized reading.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The hard-g version is more faithful to the Greek. Both are
+          acceptable.
+        </p>
+      </div>
+
+      <!-- Logo display -->
+      <div class="flex flex-col items-center gap-6 lg:pt-8">
+        <div class="rounded-3xl border border-[var(--ey-c-card-border)] bg-[var(--ey-c-bg-soft)] p-12">
+          <Logo size={120} class="text-[var(--ey-c-accent)]" />
+        </div>
+        <p class="max-w-[200px] text-center text-sm text-[var(--ey-c-text-3)]">
+          The Engyon seal: concentric pledge rings, the letter E bound within.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The Logo: meaning -->
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="ey-eyebrow mb-3">THE LOGO</p>
+    <h2 class="mb-6">The seal of <span class="ey-text-gradient italic">surety.</span></h2>
+    <div class="ey-prose">
+      <p>
+        The Engyon logo is a <strong>seal</strong> — the visual
+        embodiment of <em>engýē</em>. In the ancient world, a pledge was
+        ratified by pressing a signet ring into wax. The impression was
+        both a guarantee and a boundary: inside the seal was the
+        protected content; outside was the world.
+      </p>
+      <p>
+        The logo carries three elements:
+      </p>
+      <ul>
+        <li>
+          <strong>Concentric rings</strong> — the outer boundary (the
+          pledge) and inner boundary (the document). Two layers of
+          protection, echoing EPT's multi-level classification model.
+        </li>
+        <li>
+          <strong>The letter E</strong> — formed by three horizontal
+          "pledge bars" bound together on the left by a vertical stroke.
+          The bars represent the three pillars of EPT:
+          <em>confidentiality</em>, <em>integrity</em>, and
+          <em>provenance</em>. The binding stroke is the pledge itself —
+          the cryptographic guarantee that holds them together.
+        </li>
+        <li>
+          <strong>The notch</strong> — a break in the outer ring at the
+          top. This is the seal's <em>impression point</em> — where the
+          signet was pressed. It reminds us that protection is applied,
+          not inherent; it is an act of will.
+        </li>
+      </ul>
+      <p>
+        The mark works from favicon size (16px) to full display. In
+        light mode, it appears in copper (<code>#b8633e</code>); in dark
+        mode, in gold (<code>#e8b06b</code>). Both are warm metals — the
+        colors of things that endure.
+      </p>
+    </div>
+  </section>
+
+  <!-- The Vision -->
   <section class="mx-auto max-w-4xl px-6 py-16">
     <p class="ey-eyebrow mb-3">THE VISION</p>
     <h2 class="mb-6">A document model that protects itself.</h2>
@@ -88,6 +204,7 @@ const ecosystem = [
     </div>
   </section>
 
+  <!-- Ecosystem -->
   <section class="mx-auto max-w-4xl px-6 py-16">
     <p class="ey-eyebrow mb-3">THE ECOSYSTEM</p>
     <h2 class="mb-8">Components.</h2>
@@ -107,6 +224,7 @@ const ecosystem = [
     </div>
   </section>
 
+  <!-- The Standard -->
   <section class="mx-auto max-w-4xl px-6 py-16">
     <p class="ey-eyebrow mb-3">THE STANDARD</p>
     <h2 class="mb-6">Ribose Standard RSD 12001.</h2>
@@ -121,12 +239,12 @@ const ecosystem = [
       <p>
         The full specification is available on this site at
         <a href="/spec/">/spec/</a> and covers the EPT statement grammar, separator
-        configuration, block types (CLASSIFY, IMMUTABLE, SIGNED, KEY, CERT),
-        cryptographic realization, and key management.
+        configuration, block types, cryptographic realization, and key management.
       </p>
     </div>
   </section>
 
+  <!-- Color identity -->
   <section class="mx-auto max-w-4xl px-6 py-16">
     <p class="ey-eyebrow mb-3">COLOR IDENTITY</p>
     <h2 class="mb-8">Visual language.</h2>

@@ -1,13 +1,12 @@
 ---
 import { SITE, NAV_ITEMS } from '../config/site'
+import Logo from './Logo.astro'
 ---
 
 <header class="sticky top-0 z-50 border-b border-[var(--ey-c-divider)] backdrop-blur-md" style="background: var(--ey-c-nav-bg);">
   <nav class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
     <a href="/" class="flex items-center gap-2 font-[var(--font-display)] text-lg font-bold text-[var(--ey-c-text-1)]">
-      <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--ey-c-accent)] text-white text-sm font-bold">
-        E
-      </span>
+      <Logo size={28} class="text-[var(--ey-c-accent)]" />
       Engyon
     </a>
 

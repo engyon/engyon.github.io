@@ -1,0 +1,37 @@
+---
+interface Props {
+  size?: number
+  class?: string
+}
+
+const { size = 32, class: className = '' } = Astro.props
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  class={className}
+  aria-label="Engyon"
+  role="img"
+>
+  <!-- Outer seal ring — the pledge boundary -->
+  <circle cx="32" cy="32" r="30" stroke="currentColor" stroke-width="2.5" opacity="0.3" />
+  <!-- Inner seal ring — the document -->
+  <circle cx="32" cy="32" r="25" stroke="currentColor" stroke-width="2" opacity="0.15" />
+
+  <!-- The E — formed by three horizontal "pledge bars" within an open bracket -->
+  <!-- Top bar -->
+  <rect x="18" y="19" width="22" height="4" rx="1.5" fill="currentColor" />
+  <!-- Middle bar -->
+  <rect x="18" y="30" width="17" height="4" rx="1.5" fill="currentColor" />
+  <!-- Bottom bar -->
+  <rect x="18" y="41" width="22" height="4" rx="1.5" fill="currentColor" />
+  <!-- Left binding stroke — the "pledge" that binds the bars together -->
+  <rect x="18" y="19" width="4" height="26" rx="1.5" fill="currentColor" />
+
+  <!-- Notch in the outer ring — the seal's impression point -->
+  <path d="M 32 2 A 30 30 0 0 1 49 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.6" />
+</svg>
