@@ -1,0 +1,5 @@
+id: engyon
+name: Engyon
+base: https://www.engyon.org
+contentDir: src/content/blog
+outDir: dist/news-data

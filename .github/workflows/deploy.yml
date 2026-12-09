@@ -27,6 +27,7 @@ jobs:
           deno-version: v2.x
       - run: npm ci
       - run: npm run build
+      - run: test -f dist/news-data/newsml.xml
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
