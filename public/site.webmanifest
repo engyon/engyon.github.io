@@ -1,0 +1,23 @@
+{
+  "name": "Engyon",
+  "short_name": "Engyon",
+  "description": "Protected text for collaborative work.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f7f3ec",
+  "theme_color": "#0b3d4a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
