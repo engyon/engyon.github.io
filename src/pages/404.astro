@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+---
+
+<BaseLayout
+  title="Page not found — Engyon"
+  description="The page you requested does not exist."
+  noindex
+>
+  <section class="mx-auto flex min-h-[70vh] max-w-3xl flex-col items-center justify-center px-6 py-24 text-center">
+    <p class="ey-eyebrow">Error 404</p>
+    <h1 class="mt-3">No such page.</h1>
+    <p class="mt-5 max-w-md text-lg text-[var(--ey-c-text-2)]">
+      The page you requested is not here — it may have moved, or the seal was
+      never set on it.
+    </p>
+    <div class="mt-9 flex flex-wrap justify-center gap-3">
+      <a href="/" class="ey-btn ey-btn-primary">Return home</a>
+      <a href="/docs/" class="ey-btn ey-btn-ghost">Browse docs</a>
+      <a href="/spec/" class="ey-btn ey-btn-ghost">Read the spec</a>
+    </div>
+  </section>
+</BaseLayout>

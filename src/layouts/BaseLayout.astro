@@ -8,11 +8,13 @@ import { SITE } from '../config/site'
 interface Props {
   title?: string
   description?: string
+  noindex?: boolean
 }
 
 const {
   title = SITE.title,
   description = SITE.description,
+  noindex = false,
 } = Astro.props
 
 const canonical = new URL(Astro.url.pathname, Astro.site).toString()
@@ -27,6 +29,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString()
   <script is:inline>
     (function(){try{var s=localStorage.getItem('ey-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s!=='light'&&d))document.documentElement.classList.add('dark')}catch(e){}})()
   </script>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#052630" media="(prefers-color-scheme: dark)" />
+  {noindex && <meta name="robots" content="noindex" />}
 
   <title>{title}</title>
   <meta name="description" content={description} />
