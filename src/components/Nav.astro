@@ -3,8 +3,8 @@ import { SITE, NAV_ITEMS } from '../config/site'
 import Logo from './Logo.astro'
 ---
 
-<header class="sticky top-0 z-50 border-b border-[var(--ey-c-divider)] backdrop-blur-md" style="background: var(--ey-c-nav-bg);">
-  <nav class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+<header id="site-header" class="sticky top-0 z-50 border-b border-[var(--ey-c-divider)] backdrop-blur-md" style="background: var(--ey-c-nav-bg);">
+  <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-4" aria-label="Main">
     <a href="/" class="flex items-center gap-2 font-[var(--font-display)] text-lg font-bold text-[var(--ey-c-text-1)]">
       <Logo size={28} class="text-[var(--ey-c-accent)]" />
       Engyon
@@ -21,7 +21,20 @@ import Logo from './Logo.astro'
       ))}
     </div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1 sm:gap-3">
+      <button
+        id="site-search-open"
+        type="button"
+        class="rounded-lg p-2 text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)]"
+        aria-label="Search the site"
+        aria-haspopup="dialog"
+        title="Search (Ctrl/⌘ + K)"
+      >
+        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+
       <a
         href={SITE.github}
         class="hidden rounded-lg p-2 text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)] sm:block"
@@ -33,6 +46,7 @@ import Logo from './Logo.astro'
       </a>
       <button
         id="theme-toggle"
+        type="button"
         class="rounded-lg p-2 text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)]"
         aria-label="Toggle theme"
       >
@@ -43,6 +57,183 @@ import Logo from './Logo.astro'
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       </button>
+      <button
+        id="mobile-nav-toggle"
+        type="button"
+        class="rounded-lg p-2 text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)] md:hidden"
+        aria-label="Open menu"
+        aria-controls="mobile-nav"
+        aria-expanded="false"
+      >
+        <svg id="mobile-nav-icon-open" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg id="mobile-nav-icon-close" viewBox="0 0 24 24" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <nav id="mobile-nav" class="hidden border-t border-[var(--ey-c-divider)] md:hidden" aria-label="Mobile">
+    <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
+      {NAV_ITEMS.map((item) => (
+        <a
+          href={item.href}
+          class="rounded-lg px-3 py-2.5 text-base font-medium text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)]"
+        >
+          {item.label}
+        </a>
+      ))}
+      <a
+        href={SITE.github}
+        class="mt-1 rounded-lg px-3 py-2.5 text-base font-medium text-[var(--ey-c-text-2)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)]"
+      >
+        GitHub
+      </a>
     </div>
   </nav>
 </header>
+
+<dialog id="site-search-dialog" class="ey-search-dialog" aria-label="Site search">
+  <div class="flex items-center justify-between gap-4">
+    <p class="ey-eyebrow">Search</p>
+    <button
+      id="site-search-close"
+      type="button"
+      class="rounded-lg p-1.5 text-[var(--ey-c-text-3)] transition-colors hover:bg-[var(--ey-c-bg-soft)] hover:text-[var(--ey-c-text-1)]"
+      aria-label="Close search"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </div>
+  <div id="site-search-ui" class="ey-pagefind mt-3"></div>
+  <p id="site-search-status" class="mt-3 text-sm text-[var(--ey-c-text-3)]"></p>
+  <p class="mt-4 font-[var(--font-mono)] text-xs text-[var(--ey-c-text-3)]">
+    Press <kbd class="rounded border border-[var(--ey-c-divider)] px-1.5 py-0.5">Esc</kbd> to close.
+  </p>
+</dialog>
+
+<script>
+  type PagefindUICtor = new (options: {
+    element: string
+    showSubResults: boolean
+    translations?: Record<string, string>
+  }) => unknown
+
+  let pagefindUiPromise: Promise<void> | null = null
+
+  function getPagefindUiCtor(): PagefindUICtor | undefined {
+    return (window as Window & { PagefindUI?: PagefindUICtor }).PagefindUI
+  }
+
+  // Pagefind's UI assets are generated by the postbuild step and loaded on
+  // demand, so the first page load never pays for the search index.
+  function loadPagefindUi(): Promise<void> {
+    if (getPagefindUiCtor()) return Promise.resolve()
+    if (pagefindUiPromise) return pagefindUiPromise
+
+    pagefindUiPromise = new Promise((resolve, reject) => {
+      if (!document.querySelector('link[href="/pagefind/pagefind-ui.css"]')) {
+        const stylesheet = document.createElement('link')
+        stylesheet.rel = 'stylesheet'
+        stylesheet.href = '/pagefind/pagefind-ui.css'
+        document.head.appendChild(stylesheet)
+      }
+
+      const script = document.createElement('script')
+      script.src = '/pagefind/pagefind-ui.js'
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error('Pagefind UI unavailable'))
+      document.head.appendChild(script)
+    })
+    return pagefindUiPromise
+  }
+
+  function mountPagefindUi(): void {
+    const mount = document.getElementById('site-search-ui')
+    const PagefindUI = getPagefindUiCtor()
+    if (!mount || !PagefindUI || mount.dataset.ready === 'true') return
+
+    new PagefindUI({
+      element: '#site-search-ui',
+      showSubResults: true,
+      translations: { placeholder: 'Search Engyon…' },
+    })
+    mount.dataset.ready = 'true'
+  }
+
+  function setMobileMenu(open: boolean): void {
+    const toggle = document.getElementById('mobile-nav-toggle')
+    const panel = document.getElementById('mobile-nav')
+    if (!toggle || !panel) return
+
+    panel.classList.toggle('hidden', !open)
+    toggle.setAttribute('aria-expanded', String(open))
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
+    document.getElementById('mobile-nav-icon-open')?.classList.toggle('hidden', open)
+    document.getElementById('mobile-nav-icon-close')?.classList.toggle('hidden', !open)
+  }
+
+  function setupMobileNav(): void {
+    const toggle = document.getElementById('mobile-nav-toggle')
+    const panel = document.getElementById('mobile-nav')
+    const header = document.getElementById('site-header')
+    if (!toggle || !panel) return
+
+    toggle.addEventListener('click', () => setMobileMenu(panel.classList.contains('hidden')))
+    panel.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMobileMenu(false))
+    })
+    header?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMobileMenu(false)
+    })
+  }
+
+  function setupSearch(): void {
+    const openButton = document.getElementById('site-search-open')
+    const closeButton = document.getElementById('site-search-close')
+    const dialog = document.getElementById('site-search-dialog') as HTMLDialogElement | null
+    const status = document.getElementById('site-search-status')
+    if (!openButton || !dialog) return
+
+    const open = async () => {
+      if (!dialog.open) dialog.showModal()
+      if (status) status.textContent = 'Loading search…'
+      try {
+        await loadPagefindUi()
+        mountPagefindUi()
+        if (status) status.textContent = ''
+        dialog.querySelector<HTMLInputElement>('.pagefind-ui__search-input')?.focus()
+      } catch {
+        if (status) status.textContent = 'Search is unavailable. It is indexed during the site build.'
+      }
+    }
+
+    openButton.addEventListener('click', open)
+    closeButton?.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close()
+    })
+  }
+
+  // Re-attach after every Astro view transition.
+  function setupNav(): void {
+    setupMobileNav()
+    setupSearch()
+  }
+  document.addEventListener('astro:page-load', setupNav)
+
+  // One keyboard shortcut for the whole session; looks the dialog up on use
+  // so it keeps working after view transitions replace the page.
+  document.addEventListener('keydown', (event) => {
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return
+    const dialog = document.getElementById('site-search-dialog') as HTMLDialogElement | null
+    if (!dialog) return
+    event.preventDefault()
+    if (dialog.open) dialog.close()
+    else document.getElementById('site-search-open')?.click()
+  })
+</script>

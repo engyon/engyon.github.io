@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/emit-newsml.mjs",
+    "build": "astro build && node scripts/emit-newsml.mjs && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test test/*.test.mjs"
@@ -19,6 +19,7 @@
     "astro": "^7.4.14",
     "marked": "^18.4.1",
     "newsmlg2": "^0.3.0",
+    "pagefind": "^1.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.0",
     "vue": "^3.5.47",
