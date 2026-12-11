@@ -190,6 +190,37 @@
       var(--ey-c-bg);
   }
 
+  .ey-search-dialog {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: min(80vh, 44rem);
+    margin: 10vh auto auto;
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 1px solid var(--ey-c-divider-strong);
+    border-radius: var(--radius-2xl);
+    background: var(--ey-c-bg-elv);
+    color: var(--ey-c-text-1);
+    box-shadow: var(--ey-shadow-card-hover);
+  }
+
+  .ey-search-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-teal-deep) 60%, transparent);
+    backdrop-filter: blur(3px);
+  }
+
+  /* Pagefind's generated UI reads these custom properties. */
+  .ey-pagefind {
+    --pagefind-ui-scale: 0.95;
+    --pagefind-ui-primary: var(--ey-c-accent);
+    --pagefind-ui-text: var(--ey-c-text-1);
+    --pagefind-ui-background: var(--ey-c-bg-elv);
+    --pagefind-ui-border: var(--ey-c-divider-strong);
+    --pagefind-ui-tag: var(--ey-c-bg-soft);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 0.75rem;
+    --pagefind-ui-font: var(--font-sans);
+  }
+
   .ey-prose {
     color: var(--ey-c-text-1);
     font-size: 1.0625rem;
