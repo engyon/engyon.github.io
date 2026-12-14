@@ -45,7 +45,7 @@ enprot encrypt-store -w SECRET --cipher aes-256-gcm-siv-det config.txt
 
       <h2>Wire format</h2>
       <p>The deterministic IV derivation is transparent to decryptors — the same key derivation runs during decryption. The cipher extfield records the algorithm:</p>
-      <pre><code>// <( ENCRYPTED word pbkdf:$argon2id$... cipher:aes-256-gcm-siv-det )></code></pre>
+      <pre><code>// &lt;( ENCRYPTED word pbkdf:$argon2id$... cipher:aes-256-gcm-siv-det )&gt;</code></pre>
       <p>No additional metadata is needed — the <code>-det</code> suffix in the algorithm name tells enprot to derive the IV.</p>
     </div>
   </div>
