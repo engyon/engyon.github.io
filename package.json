@@ -8,6 +8,7 @@
     "build": "astro build && node scripts/emit-newsml.mjs && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
+    "check:conformance": "node scripts/site-conformance-check.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {

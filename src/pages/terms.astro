@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { SITE } from '../config/site'
+---
+
+<BaseLayout
+  title="Terms of Use — Engyon"
+  description="Terms of use and licensing for the Engyon website (www.engyon.org)."
+>
+  <section class="mx-auto max-w-4xl px-6 pt-32 pb-20">
+    <p class="ey-eyebrow">LEGAL</p>
+    <h1 class="mt-3">Terms of Use</h1>
+    <p class="mt-4 text-lg leading-relaxed text-[var(--ey-c-text-2)]">
+      Terms governing your use of the {SITE.name} website and documentation.
+    </p>
+
+    <div class="ey-prose mt-10">
+      <h2>Acceptance of Terms</h2>
+      <p>
+        By accessing or using {SITE.url}, you agree to these Terms of Use.{' '}
+        {SITE.name} is an open source project of{' '}
+        <a href="https://www.ribose.com">{SITE.legal.name}</a>.
+      </p>
+
+      <h2>Open Source Software &amp; Content Licensing</h2>
+      <p>
+        The {SITE.name} / <code>enprot</code> source code is licensed under the{' '}
+        <a href={`${SITE.github}/blob/main/LICENSE`}>BSD-2-Clause License</a>,
+        unless otherwise stated in the respective repository.
+      </p>
+      <p>
+        Except where otherwise noted, documentation and written content on this
+        website are licensed under the{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">
+          Creative Commons Attribution 4.0 International License (CC BY 4.0)
+        </a>.
+      </p>
+
+      <h2>Disclaimer of Warranty</h2>
+      <p>
+        This website and its documentation are provided &ldquo;as is&rdquo;,
+        without warranty of any kind, express or implied, including but not
+        limited to the warranties of merchantability, fitness for a particular
+        purpose, and noninfringement.
+      </p>
+
+      <h2>Limitation of Liability</h2>
+      <p>
+        In no event shall {SITE.legal.name} or the {SITE.name} contributors be
+        liable for any claim, damages, or other liability arising from the use
+        of this website or the software it describes.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions regarding these terms may be sent to{' '}
+        <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

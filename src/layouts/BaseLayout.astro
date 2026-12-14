@@ -39,7 +39,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString()
 
   <title>{title}</title>
   <meta name="description" content={description} />
-  <link rel="canonical" href={canonical} />
+  {!noindex && <link rel="canonical" href={canonical} />}
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content={title} />
