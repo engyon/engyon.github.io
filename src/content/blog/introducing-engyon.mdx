@@ -12,8 +12,6 @@ confidentiality, integrity, and provenance directly into text-based
 documents. It works in any file format — C source, Markdown, YAML,
 AsciiDoc, LaTeX — without changing how the document renders.
 
-## Why EPT?
-
 Most security tools sit *around* documents — encrypted volumes, access
 control lists, DRM wrappers. EPT takes a different approach: protection
 lives *inside* the document itself, as human-readable annotations in the
@@ -26,37 +24,308 @@ This means:
 - The same file can be reclassified, restoring the original content
 - Signatures remain valid across classification transitions
 
+## Why documents need protection inside the text
+
+The usual tools for protecting a document in a repository give you one of
+two shapes. A whole-file encryptor such as git-crypt encrypts the entire
+file and decrypts it for every user with the key: there is no way to
+include a public half and a secret half in the same file, and every
+reader sees everything. A structured-secret tool such as SOPS reaches
+inside the file, but only inside the YAML and JSON documents it knows;
+the rest of the text world — C, Rust, Markdown, AsciiDoc, LaTeX — is out
+of scope.
+
+Both also leave provenance outside the file. Who signed this version,
+what it descends from, and whether a section changed is recorded — if at
+all — by a sidecar, a system, or a log. Nothing in the document itself
+says that the text you are reading is the text that was approved.
+
+EPT was designed for a different situation: a document edited by people
+at different clearance levels, passed through email or version control,
+with no server in the middle. Its design goals, from the specification,
+are explicit — a static file result transmissible by email; protection
+of both content and metadata; partial protection so a document may
+contain public and classified sections at different clearance levels;
+information classification and labelling; secure change sets for
+encrypted sharing and patching; and a text-based workflow that needs no
+proprietary tooling to view the structure.
+
+The model is not new to Ribose's toolchain. The Engyon Secure Document
+Model builds on BasicDoc — Ribose's hierarchical data model for textual
+documents that supports localization and change sets — and the same
+model is the basis of Metanorma, the document model ISO, CalConnect, and
+the Cloud Security Alliance use for standards authoring. EPT extends
+BasicDoc by placing the cryptographic annotations in the document's
+comment syntax: the protection travels with the document, not with the
+system around it.
+
 ## How it works
 
-EPT directives appear between configurable separators, defaulting to
-`// <(` and `)>`:
+An EPT file is an ordinary text file containing *directives* hidden inside
+host-language comments. The default separators are `// <(` and `)>` — a
+comment form that works for C, C++, Rust, JavaScript, and every other
+language that comments with `//`. Other host languages are presets:
+Python uses `# <(`, HTML wraps the directive in `<!-- ... -->` comments,
+LaTeX uses `% <(`, and raw text uses `<(` and `)>` alone. The separators
+can also be set explicitly with `-l` and `-r`, and `enprot init` can
+configure the project's defaults.
+
+Inside the separators, a statement is a directive and its arguments: the
+word that names the block, and its metadata as `key:value` *extfields*.
+The vocabulary is small: `BEGIN` and `END` open and close a named
+segment; `ENCRYPTED` marks an encrypted segment and carries the `pbkdf:`
+and `cipher:` fields that describe its own key derivation and cipher;
+`DATA` lines hold base64 ciphertext; `STORED` points at a
+content-addressed blob; `IMMUTABLE` and `MUTABLE` bracket a
+hash-protected block; `MUTED` replaces such a block with its hash;
+`CHAIN` is a signed anchor in the provenance ledger; `KEY` and `CERT`
+open key and certificate scopes; and `CONFLICT` marks a merge conflict.
+Blocks nest, so a document can carry Top Secret, Secret and Unclassified
+sections side by side and a block can be both classified and signed.
+
+The comment form is the point. EPT directives inside comments do not
+break compilation or rendering — enprot's own source keeps an encrypted
+`AUTHOR` block in `src/lib.rs`, and the same trick works in a Markdown
+file, a YAML configuration, or a LaTeX document. The syntax is formally
+specified in Ribose Standard RSD 12001, which accepts its own vocabulary
+as input-only synonyms (`CLASSIFY` for `BEGIN`, `CLASSIFIED` for
+`ENCRYPTED`, and so on); the writer always emits the canonical form.
+
+### A block, encrypted
+
+Take a section of a configuration file:
 
 ```
+// Application configuration
 // <( BEGIN database_url )>
 postgres://user:pass@db.internal:5432/prod
 // <( END database_url )>
+
+max_connections = 100
+timeout = 30
 ```
 
-Run `enprot encrypt` and the plaintext becomes ciphertext:
+Run `enprot encrypt -w database_url=mypassword config.txt`, and the
+plaintext is replaced by an envelope:
 
 ```
-// <( ENCRYPTED database_url pbkdf:$argon2id$... cipher:aes-256-siv )>
+// <( ENCRYPTED database_url pbkdf:$argon2id$v=19$m=65536,t=3,p=1$c2FsdA$... cipher:aes-256-siv )>
 // <( DATA SGVsbG8gV29ybGQhIFRoaXMgaXMgZW5jcnlwdGVkIGRhdGEu )>
 // <( END database_url )>
 ```
 
-The `pbkdf:` and `cipher:` extfields are self-describing — the encrypted
-block carries its own key-derivation parameters and cipher algorithm.
+The `pbkdf:` field carries the key-derivation parameters in the PHC
+string format and `cipher:` names the algorithm — the block is
+self-describing, so decryption needs no external configuration. The same
+transform runs in reverse: `enprot decrypt` restores the plaintext.
+Because the ciphertext lives between the same two directives that
+delimited the plaintext, the file remains the host language's syntax
+throughout: the protection changes the bytes, not the structure.
 
-## Get started
+### Content-addressed storage
+
+Large or sensitive blocks can be sanitized out of the document and
+stored by their content hash. `enprot store` replaces a segment's
+content with a `STORED` pointer and writes the original bytes into the
+CAS directory under a file named by its SHA3-256 hash; `enprot fetch`
+restores them. The same content always produces the same hash, so
+storing is idempotent — re-storing identical content is a no-op — and
+two files that share a secret share one blob. `enprot encrypt-store`
+does both in one step, storing the ciphertext rather than the plaintext.
+
+CAS also gives a document a way to publish its structure without its
+content. A `MUTED` directive replaces an `IMMUTABLE` block with an
+opaque hash pointer, so a reader sees that a section exists and can
+verify that its content has not changed without being given the content
+at all. `enprot verify` checks the hashes without decrypting.
+
+### Deterministic encryption
+
+An ordinary AEAD cipher draws a random nonce for every encryption, so
+encrypting the same plaintext twice produces two different ciphertexts —
+which defeats deduplication in CAS, and makes an unchanged secret look
+changed in a diff. enprot's deterministic variants derive the nonce from
+the plaintext with HKDF and HMAC: the encryption key and the IV key are
+derived from the master key, and the IV is an HMAC of the plaintext
+truncated to 12 bytes. The same password and plaintext always produce
+the same ciphertext, which makes CAS deduplication work on encrypted
+segments, keeps diffs stable, and makes the transform idempotent.
+
+Deterministic encryption leaks whether two ciphertexts encrypt the same
+plaintext; the project states that trade-off plainly. Its advice is
+direct: for maximum confidentiality use `aes-256-siv` with a random
+nonce; for a CAS-friendly deployment use `aes-256-gcm-siv-det`.
+
+### Signatures and chain anchors
+
+A `CHAIN` directive is a signed anchor — it records the signer, the
+signature, the hashes of its parent anchors (forming a DAG), and a
+timestamp. `enprot encrypt --signer priv.pem --anchor file.txt` signs the
+document's ciphertext representation, which is why a signature stays
+valid across classification transitions: a document that is encrypted
+and decrypted again carries the same anchor. Several parties can sign
+the same document in sequence; `enprot verify-chain` walks the whole
+chain and checks each signature and parent link. `enprot snapshot` prints
+the current chain head, and `enprot pin` verifies a document against a
+hash published out of band.
+
+Detached signatures are supported too, over Ed25519, ECDSA P-384, RSA
+3072, ML-DSA-65, and OpenPGP via librnp. For purposes of computing the
+signature hash, mutable and encrypted blocks are replaced by their hashed
+content representation, so one signature is valid for both the classified
+and the unclassified form.
+
+### Merging
+
+EPT segments are independent: each block is self-contained, so two
+branches that change different WORDs merge without a conflict. When both
+branches change the same WORD, enprot's merge driver compares the
+plaintext, decrypted with the shared key, not the ciphertext, and records
+what it could not reconcile as a `CONFLICT` block that keeps the file
+valid host-language source. `enprot resolve` clears the conflicts with a
+mode — `ours`, `theirs`, `union`, `manual` — or a per-WORD override.
+
+With deterministic AEAD the alignment is exact: two branches that add the
+same secret produce the same ciphertext, so Git sees nothing to
+reconcile; a rename or move needs no re-encryption; and CAS
+deduplication works across branches and history. enprot also ships Git
+filters — `enprot init --git` writes the `.gitattributes` and prints the
+`.git/config` snippet — so a repository can encrypt on commit and decrypt
+on checkout automatically.
+
+## The cryptography
+
+EPT is algorithm-flexible but standards-anchored. Its baseline cipher
+suite corresponds to the CNSA (Commercial National Security Algorithm)
+suite requirements for TOP SECRET classification, and the rest of the
+algorithm list is drawn from international and national standards.
+
+Symmetric authenticated encryption comes in five modes: AES-256-SIV
+(RFC 5297) is the default — nonce-misuse resistant, 16 bytes of
+expansion — beside AES-256-GCM (NIST SP 800-38D) and AES-256-GCM-SIV
+(RFC 8452), plus the deterministic variants of the last two. Key
+derivation is Argon2id (RFC 9106) by default, beside Scrypt (RFC 7914)
+and PBKDF2-HMAC-SHA-512 (NIST SP 800-132), with parameters carried in
+the PHC string format. Signatures are Ed25519 (RFC 8032) by default —
+64-byte and deterministic — with ECDSA P-384 (FIPS 186-5, deterministic
+per RFC 6979), RSA 3072, and ML-DSA-65 (FIPS 204). SHA-3-256 is the
+default for CAS and integrity hashes, SHA-3-512 for signature hashes.
+Deterministic signatures ensure that an unmodified document re-signs to
+the same signature across re-encryption cycles.
+
+For multi-recipient encryption, ML-KEM (FIPS 203) is used: the sender
+generates a random AES-256 key, encapsulates it for each recipient's
+ML-KEM public key, and writes all the recipient ciphertexts into the
+document's extfields; each recipient decapsulates with their private
+key. No passphrase is shared.
+
+Two built-in crypto policies gate every operation. `default` allows the
+full set; `nist` restricts hashes, KDFs and ciphers to the NIST
+allowlist; `--fips` forces the NIST policy, and on Linux FIPS mode
+auto-engages when the kernel's FIPS flag reads 1. The configuration is
+layered, from built-in defaults through a user-global file and the
+project's `.enprot.toml`, environment variables, and finally CLI flags.
+
+## What exists today
+
+The reference implementation is enprot, a Rust binary and library
+published on crates.io under the BSD-2-Clause license and maintained by
+Ribose Group Inc. It is more than the four transforms its FAQ names. The
+CLI is subcommand-style — `encrypt`, `decrypt`, `store`, `fetch`,
+`encrypt-store`, `verify`, `list`, `inspect`, `passthrough`, `keygen`,
+`sign`, `verify-sig`, `verify-chain`, `snapshot`, `pin`, `conflicts`,
+`merge-driver`, `resolve`, `clean` and `smudge`, the provenance commands
+`manifest`, `attest`, and the `scm` family, plus `completions` — and
+every subcommand accepts the common flags: a WORD and its password (`-w`,
+repeatable), the CAS directory, separators, a crypto policy, and
+`--format json` for machine-readable output.
+
+enprot also exists as a library. The crate can be used without the CLI
+(`default-features = false` excludes clap and its completions), and a C
+FFI (`include/enprot.h`) underpins bindings for Python (`pyenprot`),
+Node.js (`@engyon/enprot`), Go, and Ruby. Around it the project ships
+integrations: a GitHub Action, a pre-commit hook that blocks a commit
+containing plaintext inside a `BEGIN` block, a SOPS importer for
+migrating existing SOPS-encrypted YAML and JSON, a Docker image, an Arch
+AUR package, a Nix flake install, a Homebrew formula, a beta VS Code
+extension that highlights EPT directives inside comments and offers
+encrypt, decrypt, store and verify commands, and an MCP server for AI
+agent integration.
+
+## Getting started
+
+Install the binary from crates.io:
 
 ```bash
 cargo install enprot
-enprot encrypt -w SECRET config.txt
 ```
 
-Prebuilt binaries are available from
-[GitHub Releases](https://github.com/engyon/enprot/releases) for Linux,
-macOS, and Windows.
+or take a prebuilt release for Linux (static musl), macOS (Intel and
+Apple Silicon), or Windows (MSVC). Building from source needs Botan 3
+and librnp on the system — `brew install botan rnp` on macOS, or the
+project's own CI install scripts on Linux and Windows.
 
-Read the [Quick Start](/docs/quickstart/) guide for a complete walkthrough.
+The first five minutes look like this:
+
+```bash
+mkdir cas
+enprot init
+enprot encrypt -w Secret -k Secret=password file.txt
+enprot decrypt -w Secret -k Secret=password file.txt
+enprot store  -w Secret file.txt
+enprot fetch  -w Secret file.txt
+enprot list   file.txt
+enprot inspect file.txt
+enprot verify file.txt
+```
+
+`enprot init` writes the project's config, a `cas/` directory, and a
+`.gitattributes` file; `enprot list` prints the segments a file contains,
+with their types and crypto metadata; `enprot inspect` shows the
+structure, anchors, conflicts and capabilities; and `enprot verify`
+checks the file's integrity without decrypting. To wire a repository to
+encrypt on commit, `enprot init --git` writes the `.gitattributes` and
+prints the `.git/config` snippet for the smudge/clean filters and the
+merge driver. The Quick Start guide on this site walks the same steps
+with the output shown.
+
+## Status, honestly stated
+
+The specification page carries the line "RSD 12001 — Edition 1 — Draft",
+and the project says so plainly. The implementation is at the point
+where the standalone document edge is complete — the reference
+implementation describes itself as the document edge of a complete trust
+stack, standalone for individual use — while several parts of the wider
+key-management story are planned rather than shipped.
+
+Confium, Ribose's threshold cryptography project, is the planned route to
+distributed signing authority: enprot's `SignerProvider` trait already
+has an async/threshold variant, and once Confium's daemon CLI ships,
+k-of-n threshold signatures (FROST, CMP20) will work out of the box.
+Hardware key custody — SmartCards, HSMs, TPMs — and online identity
+(SAML, OAuth) are likewise marked future in the specification's key
+management list.
+
+The implementation is honest about its own posture. `--fips` forces the
+NIST-compatible policy, but a fully FIPS-validated build needs more than
+a flag, and the project documents what that would take. Deterministic
+encryption is offered exactly because its trade-off — equal plaintexts
+produce equal ciphertexts — is a deliberate choice for CAS deployments,
+not a default. And the build itself needs Botan 3 and librnp, two system
+libraries, which the install guide states up front.
+
+## Where to read next
+
+The full syntax and cryptographic contracts are on this site's
+[specification](/spec/) pages — the EPT statement grammar, separator
+configuration, block types, cryptographic realization, and key
+management. The [quick start](/docs/quickstart/) walks the five core
+operations; the [CLI reference](/docs/cli/) documents every subcommand
+and flag; the [cookbook](/cookbook/) has copy-paste recipes for
+classified documents, provenance chains, team secrets in Git,
+multi-recipient distribution, redactable reports and immutable licence
+blocks; and the [FAQ](/faq/) answers the common questions. The
+implementation lives at
+[github.com/engyon/enprot](https://github.com/engyon/enprot), with the
+specification's source at
+[riboseinc/rsd-engyon-syntax](https://github.com/riboseinc/rsd-engyon-syntax).
